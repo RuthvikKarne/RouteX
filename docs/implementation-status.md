@@ -1,7 +1,7 @@
 # RouteX — Implementation Status
 
 **Last Updated:** 2026-12-07
-**Current Phase:** Phase 6 — LLM Observability (Complete)
+**Current Phase:** Phase 7 — LLM Evaluation Framework (Complete)
 
 ---
 
@@ -30,6 +30,7 @@
 - [x] **Phase 4:** Implemented `CircuitBreaker` (`app/reliability/circuit_breaker.py`) and `ResilientExecutor` (`app/reliability/executor.py`) with bounded retries, exponential backoff, non-retryable error fast-fail, automatic fallback, and per-attempt `AttemptRecord` tracking (`tests/test_reliability.py`).
 - [x] **Phase 5:** Implemented `PricingSnapshot`, `CostRecord`, `SavingsComparison` (`app/cost/models.py`), `calculate_cost` & `compare_against_baseline` (`app/cost/calculator.py`), and `BudgetTracker` (`app/cost/budget.py`) using `Decimal` arithmetic (`tests/test_cost.py`).
 - [x] **Phase 6:** Implemented secret/prompt redaction (`app/observability/redaction.py`) and non-blocking `ObservabilityService` with `TraceEvent` correlation (`app/observability/tracer.py`, `tests/test_observability.py`).
+- [x] **Phase 7:** Implemented versioned `BenchmarkDataset` (`app/evaluation/dataset.py`), deterministic `evaluate_response` (`app/evaluation/evaluators.py`), and `BenchmarkRunner` comparing static baseline vs rule-based routing (`app/evaluation/benchmark.py`, `tests/test_evaluation.py`).
 
 ---
 
@@ -42,6 +43,5 @@
 
 ## 4. Next Recommended Task
 
-Begin **Phase 7 — LLM Evaluation Framework**:
-- Create a versioned benchmark dataset and deterministic evaluators (correctness, JSON validity, latency, cost, routing accuracy).
-- Compare static baseline vs rule-based routing on the same dataset.
+Begin **Phase 8 — Adaptive Routing**:
+- Implement contextual multi-armed bandit (UCB1 / Thompson Sampling) over eligible models only, with exploration budget, policy versioning, and rollback.
