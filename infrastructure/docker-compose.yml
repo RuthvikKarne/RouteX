@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: routex-postgres
+    environment:
+      POSTGRES_USER: routex
+      POSTGRES_PASSWORD: change-me
+      POSTGRES_DB: routex
+    ports:
+      - "5432:5432"
+    volumes:
+      - routex_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U routex -d routex"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: routex-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - routex_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  routex_postgres_data:
+  routex_redis_data:

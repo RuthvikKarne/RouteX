@@ -1,0 +1,44 @@
+# RouteX — Implementation Status
+
+**Last Updated:** 2026-12-07
+**Current Phase:** Phase 3 — Intelligent Routing Engine (Complete)
+
+---
+
+## 1. Environment & Prerequisites Check
+
+| Tool | Status | Version / Notes |
+| --- | --- | --- |
+| Python | Available | `3.12.10` (meets `3.11+`) |
+| Git | Available | `git version 2.56.1.windows.1` |
+| Node.js | Available | `v26.13.1` |
+| Docker | **Missing** | `docker` not recognized on PATH |
+
+---
+
+## 2. Completed Tasks
+
+- [x] **Phase 0:** Read `AGENTS.md` and `SKILL (1).md`, inspected repo, checked environment, created `docs/implementation-status.md`.
+- [x] **Phase 1.1:** Initialized Git, `.gitignore`, `README.md`, `SKILL.md`, `docs/development-setup.md`, `docs/product-scope.md`, and directory structure (`backend/`, `frontend/`, `infrastructure/`, `docs/`).
+- [x] **Phase 1.2:** Created `backend/.venv` and installed dependencies from `backend/requirements-dev.txt`.
+- [x] **Phase 1.3:** Built FastAPI skeleton (`app/main.py`, `app/core/config.py`, `app/core/logging.py`, `app/api/routes/health.py`) with `/api/v1/health`, `/docs`, and error-handling middleware.
+- [x] **Phase 1.4:** Added `.env.example` and `infrastructure/docker-compose.yml` (PostgreSQL 16 + Redis 7 with health checks and volumes).
+- [x] **Phase 1.5:** Configured SQLAlchemy (`app/db/base.py`, `app/db/session.py`) and Alembic (`alembic.ini`, `alembic/env.py`, `alembic/script.py.mako`).
+- [x] **Verification:** `ruff check app tests` passed (0 errors); `pytest -v` passed (2/2 tests in `tests/test_health.py`).
+- [x] **Phase 2:** Implemented provider-neutral adapter interface (`app/adapters/base.py`), shared HTTP/error normalization (`app/adapters/http_utils.py`), OpenAI/Gemini/Anthropic adapters, adapter registry (`app/adapters/registry.py`), and mocked contract tests (`tests/test_adapters.py`).
+- [x] **Phase 3:** Implemented deterministic routing engine (`app/routing/`): `TaskCategory` classifier, complexity estimator, `ModelRegistry`, hard-constraint `evaluate_eligibility`, normalized `score_candidates`, and `RoutingEngine` with explainable `RoutingDecision` (`tests/test_routing.py`).
+
+---
+
+## 3. Known Blockers / Limitations
+
+- **Docker missing:** `docker` is not on PATH, so `infrastructure/docker-compose.yml` has not been started yet.
+- **Windows Application Control:** Local host policy blocks SQLAlchemy's compiled C-extension `.pyd` (`_collections_cy`) when importing `sqlalchemy` directly on Windows. Running inside Docker/Linux or configuring WDAC/pure-Python mode is needed for live DB/Alembic execution.
+
+---
+
+## 4. Next Recommended Task
+
+Begin **Phase 4 — Fallback and Reliability**:
+- Implement bounded retries with exponential backoff, circuit breaker state, and automatic fallback across eligible models.
+- Record each provider attempt separately.
