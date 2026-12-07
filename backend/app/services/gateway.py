@@ -282,16 +282,23 @@ class GatewayService:
             provider=baseline_provider,
             model_id=baseline_model,
         )
+        active_constraints = RoutingConstraints(allowed_providers=configured) if configured else None
         routed = await runner.run_routing_policy(
             dataset=dataset,
             engine=self.routing_engine,
-            constraints=RoutingConstraints(allowed_providers=configured) if configured else None,
+            constraints=active_constraints,
+        )
+        adaptive = await runner.run_adaptive_policy(
+            dataset=dataset,
+            router=AdaptiveRouter(registry=self.registry),
+            constraints=active_constraints,
         )
         run_id = str(uuid.uuid4())
         result = BenchmarkRunResponse(
             benchmark_run_id=run_id,
             baseline=baseline,
             routed=routed,
+            adaptive=adaptive,
         )
         self._benchmarks[run_id] = result
         return result
