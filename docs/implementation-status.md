@@ -1,7 +1,7 @@
 # RouteX — Implementation Status
 
 **Last Updated:** 2026-12-07
-**Current Phase:** Phase 5 — Cost and Token Optimization (Complete)
+**Current Phase:** Phase 6 — LLM Observability (Complete)
 
 ---
 
@@ -29,6 +29,7 @@
 - [x] **Phase 3:** Implemented deterministic routing engine (`app/routing/`): `TaskCategory` classifier, complexity estimator, `ModelRegistry`, hard-constraint `evaluate_eligibility`, normalized `score_candidates`, and `RoutingEngine` with explainable `RoutingDecision` (`tests/test_routing.py`).
 - [x] **Phase 4:** Implemented `CircuitBreaker` (`app/reliability/circuit_breaker.py`) and `ResilientExecutor` (`app/reliability/executor.py`) with bounded retries, exponential backoff, non-retryable error fast-fail, automatic fallback, and per-attempt `AttemptRecord` tracking (`tests/test_reliability.py`).
 - [x] **Phase 5:** Implemented `PricingSnapshot`, `CostRecord`, `SavingsComparison` (`app/cost/models.py`), `calculate_cost` & `compare_against_baseline` (`app/cost/calculator.py`), and `BudgetTracker` (`app/cost/budget.py`) using `Decimal` arithmetic (`tests/test_cost.py`).
+- [x] **Phase 6:** Implemented secret/prompt redaction (`app/observability/redaction.py`) and non-blocking `ObservabilityService` with `TraceEvent` correlation (`app/observability/tracer.py`, `tests/test_observability.py`).
 
 ---
 
@@ -41,5 +42,6 @@
 
 ## 4. Next Recommended Task
 
-Begin **Phase 6 — LLM Observability**:
-- Integrate optional Langfuse tracing with trace correlation (`request_id`, `attempt_id`, routing decision, usage, cost, latency, errors) and prompt/secret redaction.
+Begin **Phase 7 — LLM Evaluation Framework**:
+- Create a versioned benchmark dataset and deterministic evaluators (correctness, JSON validity, latency, cost, routing accuracy).
+- Compare static baseline vs rule-based routing on the same dataset.
