@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -15,6 +16,7 @@ import {
   YAxis,
 } from "recharts";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { startOnboardingTour } from "@/components/OnboardingTour";
 import { EmptyState, ErrorState, MetricCard } from "@/components/ui";
 import { api } from "@/lib/api";
 
@@ -71,6 +73,39 @@ export default function DashboardPage() {
         {overview.isError && (
           <ErrorState message="Backend unreachable on localhost:8000. Start FastAPI to view live telemetry." />
         )}
+
+        {!overview.isLoading &&
+          !overview.isError &&
+          (overview.data?.total_requests ?? 0) === 0 && (
+            <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#7957FF]/40 bg-[#7957FF]/10 p-4 sm:flex-row sm:items-center">
+              <div className="text-xs text-[#F3F4F6]">
+                <span className="font-semibold">Get started:</span> Add your
+                OpenAI, Gemini, Anthropic, Groq, or NVIDIA API keys in{" "}
+                <Link
+                  href="/settings"
+                  className="font-semibold text-[#A78BFA] underline underline-offset-2 hover:text-white"
+                >
+                  Settings
+                </Link>{" "}
+                before sending requests in the Playground.
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={startOnboardingTour}
+                  className="rounded border border-[#272D45] bg-[#101424] px-3 py-1.5 text-xs font-medium text-[#F3F4F6] hover:bg-[#151A2D]"
+                >
+                  Take Tour
+                </button>
+                <Link
+                  href="/settings"
+                  className="rounded bg-[#7957FF] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#6842FF]"
+                >
+                  Add API Keys
+                </Link>
+              </div>
+            </div>
+          )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <MetricCard
