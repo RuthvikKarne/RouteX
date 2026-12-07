@@ -10,6 +10,7 @@ export default function PlaygroundPage() {
     "Explain the principles of reinforcement learning and provide a simple Python example."
   );
   const [autoRoute, setAutoRoute] = useState(true);
+  const [policyId, setPolicyId] = useState<"deterministic-default" | "adaptive-ucb1">("deterministic-default");
   const [provider, setProvider] = useState("nvidia");
   const [temperature, setTemperature] = useState(0.7);
   const [maxTokens, setMaxTokens] = useState(512);
@@ -23,7 +24,7 @@ export default function PlaygroundPage() {
     setError(null);
     try {
       const allowed = autoRoute ? undefined : [provider];
-      const res = await api.completeChat(prompt, allowed);
+      const res = await api.completeChat(prompt, allowed, policyId);
       setResult(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed");
@@ -58,6 +59,16 @@ export default function PlaygroundPage() {
               >
                 Manual Model
               </button>
+              {autoRoute && (
+                <select
+                  value={policyId}
+                  onChange={(e) => setPolicyId(e.target.value as "deterministic-default" | "adaptive-ucb1")}
+                  className="rounded-md border border-[#272D45] bg-[#080A12] px-3 py-1.5 text-xs text-[#F3F4F6]"
+                >
+                  <option value="deterministic-default">Deterministic Policy</option>
+                  <option value="adaptive-ucb1">Adaptive UCB1 Policy</option>
+                </select>
+              )}
               {!autoRoute && (
                 <select
                   value={provider}

@@ -4,6 +4,8 @@ import pytest
 
 from app.adapters.base import (
     BaseProviderAdapter,
+    ProviderError,
+    ProviderErrorCategory,
     ProviderRequest,
     ProviderResponse,
     TokenUsage,
@@ -12,7 +14,9 @@ from app.cost.models import PricingSnapshot
 from app.evaluation.benchmark import BenchmarkRunner
 from app.evaluation.dataset import default_benchmark_dataset
 from app.evaluation.evaluators import evaluate_response
+from app.routing.adaptive import AdaptiveRouter
 from app.routing.engine import RoutingEngine
+from app.routing.models import RoutingConstraints
 
 
 class _MockEvalAdapter(BaseProviderAdapter):
@@ -108,3 +112,83 @@ async def test_benchmark_runner_compares_static_vs_rule_based() -> None:
     assert static_summary.pass_rate == 1.0
     assert routed_summary.pass_rate == 1.0
     assert routed_summary.total_cost_usd <= static_summary.total_cost_usd
+
+
+
+class _FailFirstAdapter(_MockEvalAdapter):
+    def __init__(self, provider_name: str, latency_ms: float) -> None:
+        super().__init__(provider_name, latency_ms)
+        self.calls = 0
+
+    async def complete(self, request: ProviderRequest) -> ProviderResponse:
+        self.calls += 1
+        if self.calls == 1:
+            raise ProviderError(
+                message="simulated timeout",
+                category=ProviderErrorCategory.TIMEOUT,
+                provider=self.provider_name,
+                model=request.model,
+                retryable=True,
+            )
+        return await super().complete(request)
+
+
+@pytest.mark.asyncio
+async def test_benchmark_averages_latency_over_successful_requests() -> None:
+    dataset = default_benchmark_dataset()
+    adapter = _FailFirstAdapter("openai", latency_ms=100.0)
+    runner = BenchmarkRunner(
+        adapter_factory=lambda _: adapter,
+        pricing_snapshots={},
+    )
+
+    summary = await runner.run_static_baseline(
+        dataset=dataset,
+        provider="openai",
+        model_id="gpt-4o-mini",
+    )
+
+    assert summary.sample_size == 4
+    assert summary.successful_requests == 3
+    assert summary.failures == 1
+    assert summary.avg_latency_ms == 100.0
+    assert summary.priced_requests == 0
+    assert summary.pricing_coverage == 0.0
+    assert summary.pass_rate == 0.75
+
+
+@pytest.mark.asyncio
+async def test_adaptive_benchmark_records_outcomes_and_reports_pricing_coverage() -> None:
+    dataset = default_benchmark_dataset()
+    adapters = {
+        "openai": _MockEvalAdapter("openai", latency_ms=80.0),
+        "gemini": _MockEvalAdapter("gemini", latency_ms=80.0),
+        "anthropic": _MockEvalAdapter("anthropic", latency_ms=80.0),
+        "groq": _MockEvalAdapter("groq", latency_ms=80.0),
+        "nvidia": _MockEvalAdapter("nvidia", latency_ms=80.0),
+    }
+    snapshot = PricingSnapshot(
+        version="2026-12-01",
+        provider="openai",
+        model_id="gpt-4o-mini",
+        input_cost_per_1m=Decimal("0.15"),
+        output_cost_per_1m=Decimal("0.60"),
+    )
+    runner = BenchmarkRunner(
+        adapter_factory=lambda provider: adapters[provider],
+        pricing_snapshots={("openai", "gpt-4o-mini"): snapshot},
+    )
+
+    summary = await runner.run_adaptive_policy(
+        dataset=dataset,
+        router=AdaptiveRouter(),
+        constraints=RoutingConstraints(allowed_providers={"openai"}),
+    )
+
+    assert summary.policy_name.startswith("adaptive-ucb1:")
+    assert summary.sample_size == 4
+    assert summary.successful_requests == 4
+    assert summary.failures == 0
+    assert summary.avg_latency_ms == 80.0
+    assert summary.priced_requests == 4
+    assert summary.pricing_coverage == 1.0

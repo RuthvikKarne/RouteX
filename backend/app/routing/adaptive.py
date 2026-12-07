@@ -80,6 +80,10 @@ class AdaptiveRouter:
     def policy_version(self) -> str:
         return self._state.version
 
+    @property
+    def min_quality_threshold(self) -> float:
+        return self._state.min_quality_threshold
+
     def snapshot_and_bump(self, new_version: str) -> None:
         """Save current policy state for rollback and bump version."""
         cloned_arms = {

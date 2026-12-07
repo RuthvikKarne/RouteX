@@ -122,12 +122,16 @@ export interface PolicyBenchmarkSummary {
   avg_quality_score: number;
   avg_latency_ms: number;
   total_cost_usd: string;
+  successful_requests?: number;
+  priced_requests?: number;
+  pricing_coverage?: number;
 }
 
 export interface BenchmarkRunResponse {
   benchmark_run_id: string;
   baseline: PolicyBenchmarkSummary;
   routed: PolicyBenchmarkSummary;
+  adaptive?: PolicyBenchmarkSummary | null;
 }
 
 export const api = {
@@ -161,11 +165,16 @@ export const api = {
           : undefined,
       }),
     }),
-  completeChat: (prompt: string, allowedProviders?: string[]) =>
+  completeChat: (
+    prompt: string,
+    allowedProviders?: string[],
+    policyId: "deterministic-default" | "adaptive-ucb1" = "deterministic-default"
+  ) =>
     fetchJson<ChatCompletionResponse>("/chat/completions", {
       method: "POST",
       body: JSON.stringify({
         messages: [{ role: "user", content: prompt }],
+        policy_id: policyId,
         constraints: allowedProviders?.length
           ? { allowed_providers: allowedProviders }
           : undefined,
