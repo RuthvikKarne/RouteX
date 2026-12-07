@@ -15,6 +15,7 @@ from app.cost.calculator import calculate_cost
 from app.cost.models import PricingSnapshot
 from app.evaluation.dataset import BenchmarkDataset
 from app.evaluation.evaluators import evaluate_response
+from app.routing.adaptive import AdaptiveRouter
 from app.routing.engine import RoutingEngine
 from app.routing.models import RoutingConstraints
 
@@ -118,6 +119,7 @@ class BenchmarkRunner:
                 failures += 1
 
         n = len(dataset.items)
+        successful = n - failures
         return PolicyBenchmarkSummary(
             run_id=str(uuid.uuid4()),
             policy_name=policy_name,
@@ -127,6 +129,78 @@ class BenchmarkRunner:
             failures=failures,
             pass_rate=round(passed_count / n, 4) if n else 0.0,
             avg_quality_score=round(total_quality / n, 4) if n else 0.0,
-            avg_latency_ms=round(total_latency / n, 2) if n else 0.0,
+            avg_latency_ms=round(total_latency / successful, 2) if successful else 0.0,
+            total_cost_usd=total_cost,
+        )
+
+    async def run_adaptive_policy(
+        self,
+        *,
+        dataset: BenchmarkDataset,
+        router: AdaptiveRouter | None = None,
+        constraints: RoutingConstraints | None = None,
+    ) -> PolicyBenchmarkSummary:
+        """Run an adaptive UCB1 routing policy and update rewards per item."""
+        adaptive = router or AdaptiveRouter()
+        passed_count = 0
+        failures = 0
+        total_quality = 0.0
+        total_latency = 0.0
+        total_cost = Decimal("0")
+
+        for item in dataset.items:
+            decision = adaptive.route(item.prompt, constraints=constraints)
+            provider = decision.selected_provider
+            model_id = decision.selected_model
+            adapter = self._adapter_factory(provider)
+            try:
+                res = await adapter.complete(
+                    ProviderRequest(
+                        model=model_id,
+                        messages=[ChatMessage(role="user", content=item.prompt)],
+                    )
+                )
+                eval_res = evaluate_response(item, res.content)
+                total_quality += eval_res.quality_score
+                total_latency += res.latency_ms
+                if eval_res.passed:
+                    passed_count += 1
+                snapshot = self._pricing_snapshots.get((provider, model_id))
+                item_cost = Decimal("0")
+                if snapshot is not None:
+                    cost_rec = calculate_cost(
+                        request_id=item.item_id,
+                        user_id="benchmark",
+                        usage=res.usage,
+                        snapshot=snapshot,
+                    )
+                    item_cost = cost_rec.total_cost_usd
+                    total_cost += item_cost
+
+                latency_score = max(0.0, 1.0 - min(res.latency_ms, 5000.0) / 5000.0)
+                cost_score = max(0.0, 1.0 - min(float(item_cost), 0.05) / 0.05)
+                reward = 0.6 * eval_res.quality_score + 0.2 * latency_score + 0.2 * cost_score
+                adaptive.record_outcome(
+                    task_category=decision.task_category,
+                    complexity_score=decision.complexity_score,
+                    provider=provider,
+                    model_id=model_id,
+                    reward=reward,
+                )
+            except ProviderError:
+                failures += 1
+
+        n = len(dataset.items)
+        successful = n - failures
+        return PolicyBenchmarkSummary(
+            run_id=str(uuid.uuid4()),
+            policy_name="adaptive-ucb1",
+            dataset_name=dataset.name,
+            dataset_version=dataset.version,
+            sample_size=n,
+            failures=failures,
+            pass_rate=round(passed_count / n, 4) if n else 0.0,
+            avg_quality_score=round(total_quality / n, 4) if n else 0.0,
+            avg_latency_ms=round(total_latency / successful, 2) if successful else 0.0,
             total_cost_usd=total_cost,
         )

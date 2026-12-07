@@ -15,6 +15,7 @@ from app.evaluation.evaluators import EvaluationResult, evaluate_response
 from app.observability.tracer import InMemoryTraceSink, ObservabilityService, TraceEvent
 from app.reliability.circuit_breaker import CircuitBreaker
 from app.reliability.executor import ResilientExecutor
+from app.routing.adaptive import AdaptiveRouter
 from app.routing.engine import RoutingEngine
 from app.routing.models import ModelSpec, RoutingConstraints, RoutingDecision
 from app.routing.registry import ModelRegistry
@@ -39,6 +40,7 @@ class GatewayService:
     ) -> None:
         self.registry = registry or ModelRegistry()
         self.routing_engine = RoutingEngine(registry=self.registry)
+        self.adaptive_router = AdaptiveRouter(registry=self.registry)
         self.circuit_breaker = CircuitBreaker()
         self.budget_tracker = BudgetTracker()
         self.trace_sink = InMemoryTraceSink()
@@ -78,7 +80,10 @@ class GatewayService:
             }
             if configured:
                 constraints = constraints.model_copy(update={"allowed_providers": configured})
-        decision = self.routing_engine.route(prompt_text, constraints=constraints)
+        if getattr(req, "policy_id", None) == "adaptive-ucb1":
+            decision = self.adaptive_router.route(prompt_text, constraints=constraints)
+        else:
+            decision = self.routing_engine.route(prompt_text, constraints=constraints)
 
         self.budget_tracker.check_budget(req.user_id)
 
@@ -144,6 +149,18 @@ class GatewayService:
             created_at=datetime.now(UTC),
         )
         self._requests[request_id] = record
+
+        # Feed observed execution outcome back into AdaptiveRouter
+        latency_score = max(0.0, 1.0 - min(resp.latency_ms, 5000.0) / 5000.0)
+        cost_score = max(0.0, 1.0 - min(float(cost_rec.total_cost_usd), 0.05) / 0.05)
+        reward = 0.5 + 0.25 * latency_score + 0.25 * cost_score
+        self.adaptive_router.record_outcome(
+            task_category=decision.task_category,
+            complexity_score=decision.complexity_score,
+            provider=resp.provider,
+            model_id=resp.model,
+            reward=reward,
+        )
 
         return ChatCompletionResponse(
             request_id=request_id,
