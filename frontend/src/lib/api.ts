@@ -122,12 +122,16 @@ export interface PolicyBenchmarkSummary {
   avg_quality_score: number;
   avg_latency_ms: number;
   total_cost_usd: string;
+  successful_requests?: number;
+  priced_requests?: number;
+  pricing_coverage?: number;
 }
 
 export interface BenchmarkRunResponse {
   benchmark_run_id: string;
   baseline: PolicyBenchmarkSummary;
   routed: PolicyBenchmarkSummary;
+  adaptive?: PolicyBenchmarkSummary | null;
 }
 
 export const api = {
