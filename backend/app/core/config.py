@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     openai_api_key: str | None = None
     gemini_api_key: str | None = None
     anthropic_api_key: str | None = None
+    nvidia_api_key: str | None = None
+    groq_api_key: str | None = None
 
     # Optional Langfuse observability
     langfuse_public_key: str | None = None

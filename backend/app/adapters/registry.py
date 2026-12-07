@@ -24,4 +24,22 @@ def get_adapter(provider: str, settings: Settings) -> BaseProviderAdapter:
         if not settings.anthropic_api_key:
             raise AdapterNotConfiguredError("ANTHROPIC_API_KEY is not configured")
         return AnthropicAdapter(api_key=settings.anthropic_api_key)
+    if normalized == "nvidia":
+        if not settings.nvidia_api_key:
+            raise AdapterNotConfiguredError("NVIDIA_API_KEY is not configured")
+        adapter = OpenAIAdapter(
+            api_key=settings.nvidia_api_key,
+            base_url="https://integrate.api.nvidia.com/v1",
+        )
+        adapter.provider_name = "nvidia"
+        return adapter
+    if normalized == "groq":
+        if not settings.groq_api_key:
+            raise AdapterNotConfiguredError("GROQ_API_KEY is not configured")
+        adapter = OpenAIAdapter(
+            api_key=settings.groq_api_key,
+            base_url="https://api.groq.com/openai/v1",
+        )
+        adapter.provider_name = "groq"
+        return adapter
     raise AdapterNotConfiguredError(f"Unsupported provider: {provider}")
