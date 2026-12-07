@@ -80,6 +80,7 @@ class BenchmarkRunResponse(BaseModel):
     benchmark_run_id: str
     baseline: PolicyBenchmarkSummary
     routed: PolicyBenchmarkSummary
+    adaptive: PolicyBenchmarkSummary | None = None
 
 
 class ModelsListResponse(BaseModel):
