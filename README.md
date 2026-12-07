@@ -18,23 +18,9 @@ RouteX accepts an application request, classifies task category and complexity, 
 
 ## Architecture & Request Lifecycle
 
-```mermaid
-flowchart LR
-    A[Client / Playground] --> B[FastAPI Gateway /api/v1]
-    B --> C[Stage A: Request Analysis]
-    C --> D[Stage B: Eligibility Filter]
-    D --> E[Stage C: Policy Scoring]
-    E --> F[Stage D: Decision Record]
-    F --> G[Reliability Executor]
-    G -->|Bounded Retry / Fallback| H[Provider Adapters]
-    H --> H1[OpenAI]
-    H --> H2[Google Gemini]
-    H --> H3[Anthropic]
-    H --> H4[Groq]
-    H --> H5[NVIDIA NIM]
-    G --> I[(Telemetry & Cost Store)]
-    I --> J[Next.js Dashboard]
-```
+<div align="center">
+  <img src="docs/architecture.svg" alt="RouteX Animated Architecture" width="100%" />
+</div>
 
 ---
 
