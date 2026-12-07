@@ -31,7 +31,7 @@ export default function BenchmarksPage() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#272D45] bg-[#101424] p-4">
           <div className="text-xs text-[#9298AC]">
-            Compare static baseline vs rule-based routing on{" "}
+            Compare static, deterministic, and adaptive routing on{" "}
             <span className="text-[#F3F4F6]">routex-core-eval</span>
           </div>
           <div className="flex items-center gap-2">
@@ -70,10 +70,11 @@ export default function BenchmarksPage() {
                   <th className="px-4 py-3">Avg Quality</th>
                   <th className="px-4 py-3">Avg Latency</th>
                   <th className="px-4 py-3">Total Cost</th>
+                  <th className="px-4 py-3">Success / Pricing</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#272D45]/60 tabular-nums">
-                {[result.baseline, result.routed].map((row) => (
+                {[result.baseline, result.routed, ...(result.adaptive ? [result.adaptive] : [])].map((row) => (
                   <tr key={row.policy_name}>
                     <td className="px-4 py-3 text-[#F3F4F6]">
                       {row.policy_name}
@@ -89,6 +90,9 @@ export default function BenchmarksPage() {
                     </td>
                     <td className="px-4 py-3 text-[#F3F4F6]">
                       ${row.total_cost_usd}
+                    </td>
+                    <td className="px-4 py-3 text-[#9298AC]">
+                      {row.successful_requests ?? row.sample_size - row.failures}/{row.sample_size} · {((row.pricing_coverage ?? 0) * 100).toFixed(0)}% priced
                     </td>
                   </tr>
                 ))}
