@@ -5,7 +5,12 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
-from app.adapters.base import BaseProviderAdapter, ChatMessage, ProviderError, ProviderRequest
+from app.adapters.base import (
+    BaseProviderAdapter,
+    ChatMessage,
+    ProviderError,
+    ProviderRequest,
+)
 from app.cost.calculator import calculate_cost
 from app.cost.models import PricingSnapshot
 from app.evaluation.dataset import BenchmarkDataset
