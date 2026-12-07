@@ -77,6 +77,7 @@ export default function Home() {
   const [modelsProvider, setModelsProvider] = useState<string>("all");
   const [modelsSearch, setModelsSearch] = useState<string>("");
   const [benchProvider, setBenchProvider] = useState<string>("nvidia");
+  const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
 
   const loadDashboard = async () => {
     try {
@@ -622,25 +623,39 @@ export default function Home() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800/60 tabular-nums">
-                    {requests.map((r) => (
-                      <tr key={r.request_id}>
-                        <td className="px-4 py-3 font-mono text-zinc-400">
-                          {r.request_id.slice(0, 8)}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-zinc-200">
-                          {r.provider}/{r.model}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-zinc-300">
-                          {r.input_tokens + r.output_tokens}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-zinc-300">
-                          ${r.estimated_cost_usd}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-zinc-300">
-                          {r.latency_ms.toFixed(0)} ms
-                        </td>
-                      </tr>
-                    ))}
+                    {requests.map((r) => {
+                      const isExpanded = selectedRequest === r.request_id;
+                      return (
+                        <tr
+                          key={r.request_id}
+                          onClick={() =>
+                            setSelectedRequest(isExpanded ? null : r.request_id)
+                          }
+                          className="cursor-pointer hover:bg-zinc-800/40"
+                        >
+                          <td className="px-4 py-3 font-mono text-zinc-400">
+                            {r.request_id.slice(0, 8)}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-zinc-200">
+                            {r.provider}/{r.model}
+                            {r.fallback_used && (
+                              <span className="ml-2 rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400">
+                                fallback
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-zinc-300">
+                            {r.input_tokens + r.output_tokens}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-zinc-300">
+                            ${r.estimated_cost_usd}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-zinc-300">
+                            {r.latency_ms.toFixed(0)} ms
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}
