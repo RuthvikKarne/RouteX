@@ -22,6 +22,23 @@ type Tab =
   | "evaluations"
   | "policies";
 
+const MODEL_COLORS = [
+  "#3B82F6",
+  "#10B981",
+  "#F59E0B",
+  "#EC4899",
+  "#8B5CF6",
+  "#06B6D4",
+  "#EF4444",
+  "#84CC16",
+  "#F97316",
+  "#6366F1",
+  "#14B8A6",
+  "#EAB308",
+  "#D946EF",
+  "#0EA5E9",
+];
+
 const NAV_ITEMS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "playground", label: "Playground" },
@@ -229,20 +246,13 @@ export default function Home() {
               </div>
 
               <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
-                <div className="mb-4 flex items-center justify-between">
-                  <div>
-                    <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                      All Models — Latency &amp; Cost Comparison
-                    </h2>
-                    <p className="mt-0.5 text-xs text-zinc-500">
-                      Hover a model to highlight its latency and cost profile
-                    </p>
-                  </div>
-                  {hoveredModel && (
-                    <span className="rounded border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 font-mono text-xs text-blue-400">
-                      {hoveredModel}
-                    </span>
-                  )}
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                    All Models — Cost &amp; Latency Distribution
+                  </h2>
+                  <span className="text-xs text-zinc-500">
+                    {models.length} models
+                  </span>
                 </div>
 
                 {models.length === 0 ? (
@@ -250,49 +260,110 @@ export default function Home() {
                     No models registered.
                   </p>
                 ) : (
-                  <div className="space-y-2.5">
-                    {models.map((m) => {
-                      const key = `${m.provider}/${m.model_id}`;
-                      const isHovered = hoveredModel === key;
-                      const isDimmed = hoveredModel !== null && !isHovered;
-                      const maxLatency = Math.max(
-                        ...models.map((x) => x.expected_latency_ms),
-                        1
-                      );
-                      const widthPct = Math.max(
-                        6,
-                        (m.expected_latency_ms / maxLatency) * 100
-                      );
-                      return (
-                        <div
-                          key={key}
-                          onMouseEnter={() => setHoveredModel(key)}
-                          onMouseLeave={() => setHoveredModel(null)}
-                          className={`cursor-pointer rounded px-2 py-1.5 transition-opacity duration-150 ${
-                            isDimmed ? "opacity-25" : "opacity-100"
-                          } ${isHovered ? "bg-zinc-800/60" : ""}`}
-                        >
-                          <div className="mb-1 flex items-center justify-between text-xs">
-                            <span className="font-medium text-zinc-200">
-                              {m.display_name}
+                  <div className="flex flex-col items-center gap-6 sm:flex-row">
+                    <div className="relative h-44 w-44 shrink-0">
+                      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+                        {(() => {
+                          const total = models.reduce(
+                            (acc, m) => acc + m.expected_latency_ms,
+                            0
+                          );
+                          let cumulative = 0;
+                          const r = 38;
+                          const circ = 2 * Math.PI * r;
+                          return models.map((m, idx) => {
+                            const key = `${m.provider}/${m.model_id}`;
+                            const frac = m.expected_latency_ms / (total || 1);
+                            const dash = frac * circ;
+                            const offset = -cumulative * circ;
+                            cumulative += frac;
+                            const color =
+                              MODEL_COLORS[idx % MODEL_COLORS.length];
+                            const isHovered = hoveredModel === key;
+                            const isDimmed =
+                              hoveredModel !== null && !isHovered;
+                            return (
+                              <circle
+                                key={key}
+                                cx="50"
+                                cy="50"
+                                r={r}
+                                fill="transparent"
+                                stroke={color}
+                                strokeWidth={isHovered ? 16 : 13}
+                                strokeDasharray={`${dash} ${circ - dash}`}
+                                strokeDashoffset={offset}
+                                className="cursor-pointer transition-all duration-150"
+                                style={{ opacity: isDimmed ? 0.2 : 1 }}
+                                onMouseEnter={() => setHoveredModel(key)}
+                                onMouseLeave={() => setHoveredModel(null)}
+                              />
+                            );
+                          });
+                        })()}
+                      </svg>
+                      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                        {hoveredModel ? (
+                          (() => {
+                            const active = models.find(
+                              (m) =>
+                                `${m.provider}/${m.model_id}` === hoveredModel
+                            );
+                            return active ? (
+                              <>
+                                <span className="font-mono text-xs font-semibold text-white">
+                                  {active.expected_latency_ms}ms
+                                </span>
+                                <span className="font-mono text-[10px] text-zinc-400">
+                                  ${active.input_cost_per_1m}/1M
+                                </span>
+                              </>
+                            ) : null;
+                          })()
+                        ) : (
+                          <>
+                            <span className="font-mono text-sm font-semibold text-white">
+                              {models.length}
                             </span>
-                            <span className="font-mono tabular-nums text-zinc-400">
-                              {m.expected_latency_ms} ms · $
-                              {m.input_cost_per_1m}/1M in · Q:
-                              {(m.quality_score * 100).toFixed(0)}%
+                            <span className="text-[10px] text-zinc-500">
+                              Models
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {models.map((m, idx) => {
+                        const key = `${m.provider}/${m.model_id}`;
+                        const color = MODEL_COLORS[idx % MODEL_COLORS.length];
+                        const isHovered = hoveredModel === key;
+                        const isDimmed = hoveredModel !== null && !isHovered;
+                        return (
+                          <div
+                            key={key}
+                            onMouseEnter={() => setHoveredModel(key)}
+                            onMouseLeave={() => setHoveredModel(null)}
+                            className={`flex cursor-pointer items-center justify-between rounded px-2 py-1 text-xs transition-opacity duration-150 ${
+                              isDimmed ? "opacity-25" : "opacity-100"
+                            } ${isHovered ? "bg-zinc-800/70" : ""}`}
+                          >
+                            <div className="flex items-center gap-2 truncate">
+                              <span
+                                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: color }}
+                              />
+                              <span className="truncate text-zinc-200">
+                                {m.display_name}
+                              </span>
+                            </div>
+                            <span className="ml-2 shrink-0 font-mono text-[11px] tabular-nums text-zinc-400">
+                              ${m.input_cost_per_1m}
                             </span>
                           </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800/80">
-                            <div
-                              className={`h-full rounded-full transition-colors duration-150 ${
-                                isHovered ? "bg-blue-500" : "bg-zinc-500"
-                              }`}
-                              style={{ width: `${widthPct}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>
