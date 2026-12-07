@@ -152,9 +152,18 @@ locust -f performance/locustfile.py
 
 Open `http://localhost:8089` to run concurrent user load tests (`1`, `10`, `25`, `50`, `100` users) and measure RPS, P50/P95/P99 latency, and error rates.
 
-### 4. Verification
+### 4. Performance Benchmarking (`backend/scripts/run_performance_benchmark.py`)
 
-- **Backend:** `pytest -q` (`49 passed`)
+```bash
+cd backend
+PYTHONPATH=. python scripts/run_performance_benchmark.py
+```
+
+Runs simulated multi-policy benchmarks (latency, cost, quality, and failure handling). See [docs/performance-benchmarking.md](docs/performance-benchmarking.md) for details.
+
+### 5. Verification
+
+- **Backend:** `pytest -q` (`58 passed`)
 - **Frontend:** `npm run build` (`18/18` static pages built, TypeScript clean)
 
 ---
@@ -166,3 +175,4 @@ Open `http://localhost:8089` to run concurrent user load tests (`1`, `10`, `25`,
 - [docs/implementation-status.md](docs/implementation-status.md) — Current progress and checklist
 - [docs/development-setup.md](docs/development-setup.md) — Local environment setup
 - [docs/product-scope.md](docs/product-scope.md) — MVP boundary and acceptance criteria
+- [docs/performance-benchmarking.md](docs/performance-benchmarking.md) — Performance benchmarking & simulation guide
