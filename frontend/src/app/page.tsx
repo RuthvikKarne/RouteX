@@ -14,7 +14,22 @@ import {
   RoutingPolicyInfo,
 } from "@/lib/api";
 
-type Tab = "overview" | "playground" | "models" | "requests" | "evaluations" | "policies";
+type Tab =
+  | "overview"
+  | "playground"
+  | "models"
+  | "requests"
+  | "evaluations"
+  | "policies";
+
+const NAV_ITEMS: { key: Tab; label: string }[] = [
+  { key: "overview", label: "Overview" },
+  { key: "playground", label: "Playground" },
+  { key: "models", label: "Models" },
+  { key: "requests", label: "Requests" },
+  { key: "evaluations", label: "Evaluations" },
+  { key: "policies", label: "Policies" },
+];
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>("overview");
@@ -24,8 +39,6 @@ export default function Home() {
   const [requests, setRequests] = useState<RequestRecord[]>([]);
   const [evaluations, setEvaluations] = useState<EvaluationResult[]>([]);
   const [policies, setPolicies] = useState<RoutingPolicyInfo[]>([]);
-  const [benchmark, setBenchmark] = useState<BenchmarkRunResponse | null>(null);
-  const [runningBenchmark, setRunningBenchmark] = useState(false);
   const [backendError, setBackendError] = useState<string | null>(null);
 
   const [prompt, setPrompt] = useState(
@@ -38,6 +51,9 @@ export default function Home() {
   );
   const [loadingPlay, setLoadingPlay] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
+
+  const [benchmark, setBenchmark] = useState<BenchmarkRunResponse | null>(null);
+  const [runningBenchmark, setRunningBenchmark] = useState(false);
 
   const loadDashboard = async () => {
     try {
@@ -58,7 +74,7 @@ export default function Home() {
       setPolicies(pols);
     } catch (err) {
       setBackendError(
-        err instanceof Error ? err.message : "Failed to reach RouteX backend"
+        err instanceof Error ? err.message : "Backend unreachable"
       );
     }
   };
@@ -113,235 +129,277 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/70 px-6 py-4">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-white">
+    <div className="flex min-h-screen bg-[#0B0D10] text-zinc-100">
+      {/* Sidebar */}
+      <aside className="flex w-56 shrink-0 flex-col border-r border-zinc-800/80 bg-[#0E1116]">
+        <div className="border-b border-zinc-800/80 px-5 py-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold tracking-tight text-white">
               RouteX
-            </h1>
-            <p className="text-xs text-slate-400">
-              Adaptive LLM Gateway &amp; LLMOps Control Plane
-            </p>
+            </span>
+            <span className="rounded border border-zinc-700 bg-zinc-800/70 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+              v0.1
+            </span>
           </div>
-          <nav className="flex gap-2">
-            {(
-              [
-                ["overview", "Overview"],
-                ["playground", "AI Playground"],
-                ["models", "Models & Providers"],
-                ["requests", "Request History"],
-                ["evaluations", "Evaluations"],
-                ["policies", "Policies"],
-              ] as const
-            ).map(([key, label]) => (
+          <p className="mt-1 text-xs text-zinc-500">LLM Gateway</p>
+        </div>
+
+        <nav className="flex-1 space-y-0.5 p-3">
+          {NAV_ITEMS.map((item) => {
+            const active = tab === item.key;
+            return (
               <button
-                key={key}
-                onClick={() => setTab(key)}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                  tab === key
-                    ? "bg-sky-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800"
+                key={item.key}
+                onClick={() => setTab(item.key)}
+                className={`flex w-full items-center rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                  active
+                    ? "bg-zinc-800/90 font-medium text-white"
+                    : "text-zinc-400 hover:bg-zinc-800/40 hover:text-zinc-200"
                 }`}
               >
-                {label}
+                {item.label}
               </button>
-            ))}
-          </nav>
-        </div>
-      </header>
+            );
+          })}
+        </nav>
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
-        {backendError && (
-          <div className="mb-6 rounded-lg border border-amber-800/60 bg-amber-950/40 p-4 text-sm text-amber-200">
-            Backend unreachable ({backendError}). Start FastAPI on{" "}
-            <code className="text-amber-100">localhost:8000</code> to view live
-            telemetry.
+        <div className="border-t border-zinc-800/80 px-4 py-3">
+          <div className="flex items-center gap-2 text-xs">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                backendError ? "bg-amber-500" : "bg-emerald-500"
+              }`}
+            />
+            <span className="text-zinc-400">
+              {backendError ? "Gateway offline" : "Gateway connected"}
+            </span>
           </div>
-        )}
+        </div>
+      </aside>
 
-        {tab === "overview" && (
-          <section className="space-y-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <MetricCard
-                label="Total Requests"
-                value={overview ? String(overview.total_requests) : "—"}
-              />
-              <MetricCard
-                label="Total LLM Cost"
-                value={
-                  overview
-                    ? `$${Number(overview.total_cost_usd).toFixed(6)}`
-                    : "—"
-                }
-              />
-              <MetricCard
-                label="Avg Latency"
-                value={overview ? `${overview.avg_latency_ms} ms` : "—"}
-              />
-              <MetricCard
-                label="Success Rate"
-                value={
-                  overview
-                    ? `${(overview.success_rate * 100).toFixed(1)}%`
-                    : "—"
-                }
-              />
+      {/* Main Content */}
+      <div className="flex flex-1 flex-col">
+        <header className="flex h-14 items-center justify-between border-b border-zinc-800/80 px-8">
+          <h1 className="text-sm font-medium text-zinc-200">
+            {NAV_ITEMS.find((n) => n.key === tab)?.label}
+          </h1>
+          <button
+            onClick={() => void loadDashboard()}
+            className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-300 hover:border-zinc-700 hover:text-white"
+          >
+            Refresh
+          </button>
+        </header>
+
+        <main className="mx-auto w-full max-w-5xl flex-1 px-8 py-6">
+          {backendError && (
+            <div className="mb-6 rounded-md border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-xs text-amber-200">
+              {backendError}
             </div>
+          )}
 
-            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-400">
-                Provider Health
-              </h2>
-              {providers.length === 0 ? (
-                <p className="text-sm text-slate-500">No providers loaded.</p>
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {providers.map((p) => (
-                    <div
-                      key={p.name}
-                      className="rounded-md border border-slate-800 bg-slate-950/60 p-3"
-                    >
-                      <div className="font-medium capitalize text-white">
-                        {p.name}
-                      </div>
-                      <div className="text-xs text-slate-400">
-                        {p.healthy_models_count} / {p.models_count} models
-                        healthy
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {tab === "playground" && (
-          <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="space-y-4 rounded-lg border border-slate-800 bg-slate-900/50 p-5">
-              <h2 className="text-base font-semibold text-white">
-                AI Playground
-              </h2>
-              <textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                rows={5}
-                className="w-full rounded-md border border-slate-700 bg-slate-950 p-3 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
-                placeholder="Enter your prompt..."
-              />
-              <div className="flex flex-wrap items-center gap-3">
-                <select
-                  value={providerFilter}
-                  onChange={(e) => setProviderFilter(e.target.value)}
-                  className="rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200"
-                >
-                  <option value="auto">Auto-Route (All Providers)</option>
-                  <option value="openai">OpenAI Only</option>
-                  <option value="gemini">Gemini Only</option>
-                  <option value="anthropic">Anthropic Only</option>
-                </select>
-                <button
-                  onClick={handlePreview}
-                  disabled={loadingPlay}
-                  className="rounded-md border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
-                >
-                  Preview Route
-                </button>
-                <button
-                  onClick={handleComplete}
-                  disabled={loadingPlay}
-                  className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
-                >
-                  {loadingPlay ? "Running..." : "Send Completion"}
-                </button>
+          {tab === "overview" && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <Stat
+                  label="Requests"
+                  value={overview ? String(overview.total_requests) : "0"}
+                />
+                <Stat
+                  label="Total Spend"
+                  value={
+                    overview
+                      ? `$${Number(overview.total_cost_usd).toFixed(6)}`
+                      : "$0.000000"
+                  }
+                />
+                <Stat
+                  label="Avg Latency"
+                  value={overview ? `${overview.avg_latency_ms} ms` : "0 ms"}
+                />
+                <Stat
+                  label="Success Rate"
+                  value={
+                    overview
+                      ? `${(overview.success_rate * 100).toFixed(1)}%`
+                      : "0.0%"
+                  }
+                />
               </div>
-              {playError && (
-                <div className="rounded-md border border-rose-800 bg-rose-950/40 p-3 text-xs text-rose-200">
-                  {playError}
-                </div>
-              )}
-            </div>
 
-            <div className="space-y-4 rounded-lg border border-slate-800 bg-slate-900/50 p-5">
-              <h2 className="text-base font-semibold text-white">
-                Routing Decision &amp; Response
-              </h2>
-              {preview ? (
-                <div className="space-y-3 text-sm">
-                  <div className="rounded-md border border-slate-800 bg-slate-950/60 p-3">
-                    <div className="font-medium text-sky-400">
-                      {preview.selected_provider} / {preview.selected_model}
-                    </div>
-                    <div className="mt-1 text-xs text-slate-400">
-                      Task: {preview.task_category} | Complexity:{" "}
-                      {preview.complexity_score} | Policy: {preview.policy_id}@
-                      {preview.policy_version}
-                    </div>
-                    <p className="mt-2 text-xs text-slate-300">
-                      {preview.explanation}
+              <div className="rounded-md border border-zinc-800/80 bg-[#12151B]">
+                <div className="border-b border-zinc-800/80 px-4 py-3">
+                  <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                    Providers
+                  </h2>
+                </div>
+                <div className="divide-y divide-zinc-800/60">
+                  {providers.length === 0 ? (
+                    <p className="px-4 py-6 text-xs text-zinc-500">
+                      No providers registered.
                     </p>
-                  </div>
-                  {completion && (
-                    <div className="rounded-md border border-slate-800 bg-slate-950/60 p-3">
-                      <div className="mb-1 text-xs text-slate-400">
-                        Tokens: {completion.usage.total_tokens} | Cost: $
-                        {completion.estimated_cost_usd} | Latency:{" "}
-                        {completion.latency_ms.toFixed(1)} ms | Fallback:{" "}
-                        {completion.fallback_used ? "Yes" : "No"}
+                  ) : (
+                    providers.map((p) => (
+                      <div
+                        key={p.name}
+                        className="flex items-center justify-between px-4 py-3 text-sm"
+                      >
+                        <span className="font-medium capitalize text-zinc-200">
+                          {p.name}
+                        </span>
+                        <span className="font-mono text-xs tabular-nums text-zinc-400">
+                          {p.healthy_models_count}/{p.models_count} healthy
+                        </span>
                       </div>
-                      <pre className="whitespace-pre-wrap text-xs text-slate-100">
-                        {completion.content}
-                      </pre>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === "playground" && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-6">
+                <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
+                  <label className="mb-2 block text-xs font-medium text-zinc-400">
+                    Prompt
+                  </label>
+                  <textarea
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    rows={6}
+                    className="w-full rounded border border-zinc-800 bg-[#0B0D10] p-3 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-600 focus:outline-none"
+                    placeholder="Enter prompt..."
+                  />
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <select
+                      value={providerFilter}
+                      onChange={(e) => setProviderFilter(e.target.value)}
+                      className="rounded border border-zinc-800 bg-[#0B0D10] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-zinc-600 focus:outline-none"
+                    >
+                      <option value="auto">Auto-Route</option>
+                      <option value="nvidia">NVIDIA NIM</option>
+                      <option value="groq">Groq</option>
+                      <option value="openai">OpenAI</option>
+                      <option value="gemini">Gemini</option>
+                      <option value="anthropic">Anthropic</option>
+                    </select>
+                    <button
+                      onClick={handlePreview}
+                      disabled={loadingPlay}
+                      className="rounded border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
+                    >
+                      Preview Route
+                    </button>
+                    <button
+                      onClick={handleComplete}
+                      disabled={loadingPlay}
+                      className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+                    >
+                      {loadingPlay ? "Running..." : "Send"}
+                    </button>
+                  </div>
+                  {playError && (
+                    <div className="mt-3 rounded border border-rose-900/60 bg-rose-950/30 px-3 py-2 text-xs text-rose-200">
+                      {playError}
                     </div>
                   )}
                 </div>
-              ) : (
-                <p className="text-sm text-slate-500">
-                  Click &ldquo;Preview Route&rdquo; or &ldquo;Send
-                  Completion&rdquo; to inspect routing decisions.
-                </p>
-              )}
-            </div>
-          </section>
-        )}
+              </div>
 
-        {tab === "models" && (
-          <section className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
-            <h2 className="mb-4 text-base font-semibold text-white">
-              Model Registry
-            </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
+              <div className="space-y-4 lg:col-span-6">
+                <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
+                  <div className="mb-3 text-xs font-medium uppercase tracking-wider text-zinc-400">
+                    Routing Decision
+                  </div>
+                  {preview ? (
+                    <div className="space-y-3">
+                      <div className="flex items-baseline justify-between">
+                        <span className="font-mono text-sm font-medium text-blue-400">
+                          {preview.selected_provider}/{preview.selected_model}
+                        </span>
+                        <span className="font-mono text-xs text-zinc-400">
+                          {preview.task_category} · {preview.complexity_score}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-zinc-400">
+                        {preview.explanation}
+                      </p>
+                      <div className="space-y-1.5 pt-2">
+                        {preview.candidate_scores.map((c) => (
+                          <div
+                            key={`${c.provider}:${c.model_id}`}
+                            className="flex items-center justify-between text-xs"
+                          >
+                            <span className="font-mono text-zinc-300">
+                              {c.provider}/{c.model_id}
+                            </span>
+                            <span className="font-mono tabular-nums text-zinc-400">
+                              {c.final_score.toFixed(3)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-500">
+                      Run Preview Route or Send to inspect candidate scores.
+                    </p>
+                  )}
+                </div>
+
+                {completion && (
+                  <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
+                    <div className="mb-2 flex items-center justify-between text-xs text-zinc-400">
+                      <span>Response</span>
+                      <span className="font-mono tabular-nums">
+                        {completion.usage.total_tokens} tok · $
+                        {completion.estimated_cost_usd} ·{" "}
+                        {completion.latency_ms.toFixed(0)} ms
+                      </span>
+                    </div>
+                    <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-zinc-100">
+                      {completion.content}
+                    </pre>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {tab === "models" && (
+            <div className="overflow-x-auto rounded-md border border-zinc-800/80 bg-[#12151B]">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-zinc-800/80 text-zinc-400">
                   <tr>
-                    <th className="py-2 pr-4">Model</th>
-                    <th className="py-2 pr-4">Provider</th>
-                    <th className="py-2 pr-4">Context</th>
-                    <th className="py-2 pr-4">Input $/1M</th>
-                    <th className="py-2 pr-4">Output $/1M</th>
-                    <th className="py-2">Latency</th>
+                    <th className="px-4 py-3 font-medium">Model</th>
+                    <th className="px-4 py-3 font-medium">Provider</th>
+                    <th className="px-4 py-3 font-medium">Context</th>
+                    <th className="px-4 py-3 font-medium">Input / 1M</th>
+                    <th className="px-4 py-3 font-medium">Output / 1M</th>
+                    <th className="px-4 py-3 font-medium">Latency</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-zinc-800/60 tabular-nums">
                   {models.map((m) => (
                     <tr key={`${m.provider}:${m.model_id}`}>
-                      <td className="py-2.5 pr-4 font-medium text-white">
+                      <td className="px-4 py-3 font-medium text-zinc-200">
                         {m.display_name}
                       </td>
-                      <td className="py-2.5 pr-4 capitalize text-slate-300">
+                      <td className="px-4 py-3 capitalize text-zinc-400">
                         {m.provider}
                       </td>
-                      <td className="py-2.5 pr-4 text-slate-300">
+                      <td className="px-4 py-3 font-mono text-zinc-300">
                         {m.context_window.toLocaleString()}
                       </td>
-                      <td className="py-2.5 pr-4 text-slate-300">
+                      <td className="px-4 py-3 font-mono text-zinc-300">
                         ${m.input_cost_per_1m}
                       </td>
-                      <td className="py-2.5 pr-4 text-slate-300">
+                      <td className="px-4 py-3 font-mono text-zinc-300">
                         ${m.output_cost_per_1m}
                       </td>
-                      <td className="py-2.5 text-slate-300">
+                      <td className="px-4 py-3 font-mono text-zinc-300">
                         {m.expected_latency_ms} ms
                       </td>
                     </tr>
@@ -349,183 +407,173 @@ export default function Home() {
                 </tbody>
               </table>
             </div>
-          </section>
-        )}
+          )}
 
-        {tab === "requests" && (
-          <section className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
-            <h2 className="mb-4 text-base font-semibold text-white">
-              Request History
-            </h2>
-            {requests.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                No requests recorded yet. Submit one in the AI Playground.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
+          {tab === "requests" && (
+            <div className="overflow-x-auto rounded-md border border-zinc-800/80 bg-[#12151B]">
+              {requests.length === 0 ? (
+                <p className="px-4 py-6 text-xs text-zinc-500">
+                  No requests recorded yet.
+                </p>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-zinc-800/80 text-zinc-400">
                     <tr>
-                      <th className="py-2 pr-4">Request ID</th>
-                      <th className="py-2 pr-4">Provider / Model</th>
-                      <th className="py-2 pr-4">Tokens</th>
-                      <th className="py-2 pr-4">Cost</th>
-                      <th className="py-2">Latency</th>
+                      <th className="px-4 py-3 font-medium">ID</th>
+                      <th className="px-4 py-3 font-medium">Model</th>
+                      <th className="px-4 py-3 font-medium">Tokens</th>
+                      <th className="px-4 py-3 font-medium">Cost</th>
+                      <th className="px-4 py-3 font-medium">Latency</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-zinc-800/60 tabular-nums">
                     {requests.map((r) => (
                       <tr key={r.request_id}>
-                        <td className="py-2.5 pr-4 font-mono text-xs text-slate-300">
-                          {r.request_id.slice(0, 8)}...
+                        <td className="px-4 py-3 font-mono text-zinc-400">
+                          {r.request_id.slice(0, 8)}
                         </td>
-                        <td className="py-2.5 pr-4 text-white">
-                          {r.provider} / {r.model}
+                        <td className="px-4 py-3 font-mono text-zinc-200">
+                          {r.provider}/{r.model}
                         </td>
-                        <td className="py-2.5 pr-4 text-slate-300">
+                        <td className="px-4 py-3 font-mono text-zinc-300">
                           {r.input_tokens + r.output_tokens}
                         </td>
-                        <td className="py-2.5 pr-4 text-slate-300">
+                        <td className="px-4 py-3 font-mono text-zinc-300">
                           ${r.estimated_cost_usd}
                         </td>
-                        <td className="py-2.5 text-slate-300">
-                          {r.latency_ms.toFixed(1)} ms
+                        <td className="px-4 py-3 font-mono text-zinc-300">
+                          {r.latency_ms.toFixed(0)} ms
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
-            )}
-          </section>
-        )}
+              )}
+            </div>
+          )}
 
-        {tab === "evaluations" && (
-          <section className="space-y-6">
-            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-semibold text-white">
-                    Benchmark Comparison
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Compare static baseline vs rule-based routing on{" "}
-                    <code>routex-core-eval</code>
-                  </p>
+          {tab === "evaluations" && (
+            <div className="space-y-6">
+              <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-sm font-medium text-zinc-200">
+                      Benchmark Suite
+                    </h2>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Static baseline vs rule-based routing on routex-core-eval
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleRunBenchmark}
+                    disabled={runningBenchmark}
+                    className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+                  >
+                    {runningBenchmark ? "Running..." : "Run Benchmark"}
+                  </button>
                 </div>
-                <button
-                  onClick={handleRunBenchmark}
-                  disabled={runningBenchmark}
-                  className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
-                >
-                  {runningBenchmark ? "Running..." : "Run Benchmark"}
-                </button>
-              </div>
-              {benchmark && (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
+                {benchmark && (
+                  <table className="mt-4 w-full text-left text-xs">
+                    <thead className="border-b border-zinc-800/80 text-zinc-400">
                       <tr>
-                        <th className="py-2 pr-4">Policy</th>
-                        <th className="py-2 pr-4">Pass Rate</th>
-                        <th className="py-2 pr-4">Avg Quality</th>
-                        <th className="py-2 pr-4">Avg Latency</th>
-                        <th className="py-2">Total Cost</th>
+                        <th className="py-2 pr-4 font-medium">Policy</th>
+                        <th className="py-2 pr-4 font-medium">Pass Rate</th>
+                        <th className="py-2 pr-4 font-medium">Avg Quality</th>
+                        <th className="py-2 pr-4 font-medium">Avg Latency</th>
+                        <th className="py-2 font-medium">Total Cost</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/70">
+                    <tbody className="divide-y divide-zinc-800/60 tabular-nums">
                       {[benchmark.baseline, benchmark.routed].map((row) => (
                         <tr key={row.policy_name}>
-                          <td className="py-2.5 pr-4 font-medium text-white">
+                          <td className="py-2.5 pr-4 font-mono text-zinc-200">
                             {row.policy_name}
                           </td>
-                          <td className="py-2.5 pr-4 text-slate-300">
+                          <td className="py-2.5 pr-4 font-mono text-zinc-300">
                             {(row.pass_rate * 100).toFixed(1)}%
                           </td>
-                          <td className="py-2.5 pr-4 text-slate-300">
+                          <td className="py-2.5 pr-4 font-mono text-zinc-300">
                             {(row.avg_quality_score * 100).toFixed(1)}%
                           </td>
-                          <td className="py-2.5 pr-4 text-slate-300">
+                          <td className="py-2.5 pr-4 font-mono text-zinc-300">
                             {row.avg_latency_ms} ms
                           </td>
-                          <td className="py-2.5 text-slate-300">
+                          <td className="py-2.5 font-mono text-zinc-300">
                             ${row.total_cost_usd}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
-              <h2 className="mb-4 text-base font-semibold text-white">
-                Evaluation Center
-              </h2>
-            {evaluations.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                No evaluations recorded yet. Run evaluations via{" "}
-                <code>POST /api/v1/evaluations/run</code>.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {evaluations.map((ev, idx) => (
-                  <div
-                    key={`${ev.item_id}-${idx}`}
-                    className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-950/60 p-3 text-sm"
-                  >
-                    <span className="font-mono text-slate-200">{ev.item_id}</span>
-                    <span className="text-slate-300">
-                      Score: {(ev.quality_score * 100).toFixed(0)}%
-                    </span>
-                    <span
-                      className={
-                        ev.passed ? "text-emerald-400" : "text-rose-400"
-                      }
-                    >
-                      {ev.passed ? "PASS" : "FAIL"}
-                    </span>
-                  </div>
-                ))}
+                )}
               </div>
-            )}
-            </div>
-          </section>
-        )}
 
-        {tab === "policies" && (
-          <section className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
-            <h2 className="mb-4 text-base font-semibold text-white">
-              Routing Policies
-            </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
+                <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-zinc-400">
+                  Evaluations
+                </h2>
+                {evaluations.length === 0 ? (
+                  <p className="text-xs text-zinc-500">
+                    No evaluations recorded yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-zinc-800/60">
+                    {evaluations.map((ev, idx) => (
+                      <div
+                        key={`${ev.item_id}-${idx}`}
+                        className="flex items-center justify-between py-2.5 text-xs"
+                      >
+                        <span className="font-mono text-zinc-200">
+                          {ev.item_id}
+                        </span>
+                        <span className="font-mono tabular-nums text-zinc-400">
+                          {(ev.quality_score * 100).toFixed(0)}%
+                        </span>
+                        <span
+                          className={
+                            ev.passed ? "text-emerald-400" : "text-rose-400"
+                          }
+                        >
+                          {ev.passed ? "PASS" : "FAIL"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {tab === "policies" && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {policies.map((p) => (
                 <div
                   key={`${p.policy_id}-${p.version}`}
-                  className="rounded-md border border-slate-800 bg-slate-950/60 p-4"
+                  className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4"
                 >
-                  <div className="font-medium text-white">{p.policy_id}</div>
-                  <div className="mt-1 text-xs text-slate-400">
-                    Version: {p.version} | Mode: {p.mode}
+                  <div className="font-mono text-sm font-medium text-zinc-100">
+                    {p.policy_id}
+                  </div>
+                  <div className="mt-1 text-xs text-zinc-400">
+                    Version {p.version} · {p.mode}
                   </div>
                 </div>
               ))}
             </div>
-          </section>
-        )}
-      </main>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
 
-function MetricCard({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4">
-      <div className="text-xs font-medium uppercase tracking-wider text-slate-400">
-        {label}
+    <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
+      <div className="text-xs text-zinc-400">{label}</div>
+      <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-white">
+        {value}
       </div>
-      <div className="mt-2 text-2xl font-semibold text-white">{value}</div>
     </div>
   );
 }

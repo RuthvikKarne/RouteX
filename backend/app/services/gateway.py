@@ -62,7 +62,23 @@ class GatewayService:
     async def complete_chat(self, req: ChatCompletionRequest) -> ChatCompletionResponse:
         request_id = str(uuid.uuid4())
         prompt_text = "\n".join(m.content for m in req.messages)
-        decision = self.routing_engine.route(prompt_text, constraints=req.constraints)
+        constraints = req.constraints or RoutingConstraints()
+        if constraints.allowed_providers is None:
+            settings = get_settings()
+            configured = {
+                p
+                for p, key in (
+                    ("openai", settings.openai_api_key),
+                    ("gemini", settings.gemini_api_key),
+                    ("anthropic", settings.anthropic_api_key),
+                    ("nvidia", settings.nvidia_api_key),
+                    ("groq", settings.groq_api_key),
+                )
+                if key
+            }
+            if configured:
+                constraints = constraints.model_copy(update={"allowed_providers": configured})
+        decision = self.routing_engine.route(prompt_text, constraints=constraints)
 
         self.budget_tracker.check_budget(req.user_id)
 
