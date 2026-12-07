@@ -31,3 +31,6 @@ out/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local runtime state
+backend/.routex_state.json

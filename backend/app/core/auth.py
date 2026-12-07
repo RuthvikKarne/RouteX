@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
 
+from app.core.state_store import load_state, save_state_section
+
 
 def hash_api_key(raw_key: str) -> str:
     """Return SHA-256 hex digest of a raw API key."""
@@ -28,8 +30,20 @@ class ApiKeyRecord(BaseModel):
 class ApiKeyStore:
     """In-memory tenant-isolated API key store."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, persist: bool = True) -> None:
+        self._persist = persist
         self._keys: dict[str, ApiKeyRecord] = {}
+        if self._persist:
+            for item in load_state().get("api_keys", []):
+                rec = ApiKeyRecord.model_validate(item)
+                self._keys[rec.id] = rec
+
+    def _save(self) -> None:
+        if self._persist:
+            save_state_section(
+                "api_keys",
+                [k.model_dump(mode="json") for k in self._keys.values()],
+            )
 
     def create_key(self, *, tenant_id: str, name: str) -> tuple[ApiKeyRecord, str]:
         raw_key = f"rx_live_{secrets.token_urlsafe(24)}"
@@ -42,6 +56,7 @@ class ApiKeyStore:
             key_hash=hash_api_key(raw_key),
         )
         self._keys[record.id] = record
+        self._save()
         return record, raw_key
 
     def list_keys(self, *, tenant_id: str) -> list[ApiKeyRecord]:
@@ -56,6 +71,7 @@ class ApiKeyStore:
         if rec is None or rec.tenant_id != tenant_id:
             return None
         rec.revoked = True
+        self._save()
         return rec
 
     def verify_key(self, raw_key: str) -> ApiKeyRecord | None:

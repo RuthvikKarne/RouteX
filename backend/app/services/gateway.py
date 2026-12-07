@@ -6,6 +6,7 @@ from decimal import Decimal
 from app.adapters.base import BaseProviderAdapter, ProviderRequest
 from app.adapters.registry import get_adapter
 from app.core.config import get_settings
+from app.core.state_store import load_state, save_state_section
 from app.cost.budget import BudgetTracker
 from app.cost.calculator import calculate_cost
 from app.cost.models import PricingSnapshot
@@ -51,6 +52,9 @@ class GatewayService:
             circuit_breaker=self.circuit_breaker,
         )
         self._requests: dict[str, RequestRecordResponse] = {}
+        for item in load_state().get("requests", []):
+            rec = RequestRecordResponse.model_validate(item)
+            self._requests[rec.request_id] = rec
         self._evaluations: list[EvaluationResult] = []
         self._benchmarks: dict[str, BenchmarkRunResponse] = {}
 
@@ -149,6 +153,10 @@ class GatewayService:
             created_at=datetime.now(UTC),
         )
         self._requests[request_id] = record
+        save_state_section(
+            "requests",
+            [r.model_dump(mode="json") for r in self._requests.values()],
+        )
 
         # Feed observed execution outcome back into AdaptiveRouter
         latency_score = max(0.0, 1.0 - min(resp.latency_ms, 5000.0) / 5000.0)
