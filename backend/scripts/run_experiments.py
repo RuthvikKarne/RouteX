@@ -19,6 +19,7 @@ from app.evaluation.dataset import BenchmarkDataset, BenchmarkItem
 from app.evaluation.datasets import DATASET_V1_100
 from app.reliability.circuit_breaker import CircuitBreaker
 from app.reliability.executor import AllAttemptsFailedError, ResilientExecutor
+from app.routing.adaptive import AdaptiveRouter
 from app.routing.engine import RoutingEngine
 from app.routing.models import RoutingConstraints
 
@@ -77,7 +78,9 @@ async def run_experiment_a() -> None:
     rule_res = await runner.run_routing_policy(
         dataset=dataset, policy_name="rule-based", engine=engine
     )
-    adaptive_res = await runner.run_adaptive_policy(dataset=dataset)
+    adaptive_res = await runner.run_adaptive_policy(
+        dataset=dataset, router=AdaptiveRouter()
+    )
 
     for res in (static_res, rule_res, adaptive_res):
         print(
