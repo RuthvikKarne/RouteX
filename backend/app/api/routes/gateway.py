@@ -1,9 +1,10 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 
+from app.core.auth import get_api_key_store
 from app.core.config import set_provider_key
 
 from app.cost.budget import BudgetExceededError
@@ -137,6 +138,58 @@ async def update_provider_key(payload: ProviderKeyUpdateRequest) -> dict[str, ob
         raise HTTPException(status_code=400, detail=f"Unsupported provider: {payload.provider}")
     set_provider_key(normalized, payload.api_key)
     return {"provider": normalized, "configured": bool(payload.api_key.strip())}
+
+
+class CreateApiKeyRequest(BaseModel):
+    name: str
+
+
+@router.get("/api-keys")
+async def list_api_keys(
+    x_tenant_id: str = Header(default="default"),
+) -> list[dict[str, object]]:
+    store = get_api_key_store()
+    return [
+        {
+            "id": k.id,
+            "name": k.name,
+            "masked": k.masked,
+            "created": k.created_at.date().isoformat(),
+            "status": "Revoked" if k.revoked else "Active",
+        }
+        for k in store.list_keys(tenant_id=x_tenant_id)
+    ]
+
+
+@router.post("/api-keys")
+async def create_api_key(
+    payload: CreateApiKeyRequest,
+    x_tenant_id: str = Header(default="default"),
+) -> dict[str, object]:
+    if not payload.name.strip():
+        raise HTTPException(status_code=400, detail="Key name is required")
+    store = get_api_key_store()
+    rec, raw_key = store.create_key(tenant_id=x_tenant_id, name=payload.name)
+    return {
+        "id": rec.id,
+        "name": rec.name,
+        "masked": rec.masked,
+        "created": rec.created_at.date().isoformat(),
+        "status": "Active",
+        "raw_key": raw_key,
+    }
+
+
+@router.post("/api-keys/{key_id}/revoke")
+async def revoke_api_key(
+    key_id: str,
+    x_tenant_id: str = Header(default="default"),
+) -> dict[str, object]:
+    store = get_api_key_store()
+    rec = store.revoke_key(key_id=key_id, tenant_id=x_tenant_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="API key not found")
+    return {"id": rec.id, "status": "Revoked"}
 
 
 @router.get("/requests", response_model=list[RequestRecordResponse])
