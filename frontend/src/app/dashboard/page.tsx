@@ -71,7 +71,7 @@ export default function DashboardPage() {
     >
       <div className="space-y-6">
         {overview.isError && (
-          <ErrorState message="Backend unreachable on localhost:8000. Start FastAPI to view live telemetry." />
+          <ErrorState message="Backend unreachable. Check that the RouteX API server is running." />
         )}
 
         {!overview.isLoading &&

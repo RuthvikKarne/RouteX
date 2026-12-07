@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_URL ?? "https://routex-backend-anlr.onrender.com";
 
 const PROVIDERS = [
   { id: "openai", label: "OpenAI", placeholder: "sk-..." },

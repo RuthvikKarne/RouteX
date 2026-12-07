@@ -1,5 +1,6 @@
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+  process.env.NEXT_PUBLIC_API_URL ??
+  "https://routex-backend-anlr.onrender.com/api/v1";
 
 export interface AnalyticsOverview {
   total_requests: number;
