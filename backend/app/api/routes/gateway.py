@@ -2,6 +2,9 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from app.core.config import set_provider_key
 
 from app.cost.budget import BudgetExceededError
 from app.evaluation.evaluators import EvaluationResult
@@ -104,6 +107,21 @@ async def list_providers(
     service: GatewayService = Depends(get_gateway_service),
 ) -> list[ProviderSummary]:
     return service.list_providers()
+
+
+class ProviderKeyUpdateRequest(BaseModel):
+    provider: str
+    api_key: str
+
+
+@router.post("/providers/keys")
+async def update_provider_key(payload: ProviderKeyUpdateRequest) -> dict[str, object]:
+    allowed = {"openai", "gemini", "anthropic", "groq", "nvidia"}
+    normalized = payload.provider.lower().strip()
+    if normalized not in allowed:
+        raise HTTPException(status_code=400, detail=f"Unsupported provider: {payload.provider}")
+    set_provider_key(normalized, payload.api_key)
+    return {"provider": normalized, "configured": bool(payload.api_key.strip())}
 
 
 @router.get("/requests", response_model=list[RequestRecordResponse])

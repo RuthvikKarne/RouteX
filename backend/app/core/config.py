@@ -46,3 +46,24 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return cached application settings instance."""
     return Settings()
+
+
+_RUNTIME_PROVIDER_KEYS: dict[str, str] = {}
+
+
+def set_provider_key(provider: str, api_key: str) -> None:
+    """Store a runtime provider API key server-side without logging it."""
+    normalized = provider.lower().strip()
+    cleaned = api_key.strip()
+    if cleaned:
+        _RUNTIME_PROVIDER_KEYS[normalized] = cleaned
+    else:
+        _RUNTIME_PROVIDER_KEYS.pop(normalized, None)
+
+
+def get_effective_provider_key(provider: str, settings: Settings) -> str | None:
+    """Return runtime-supplied key if set, otherwise fall back to Settings."""
+    normalized = provider.lower().strip()
+    if normalized in _RUNTIME_PROVIDER_KEYS:
+        return _RUNTIME_PROVIDER_KEYS[normalized]
+    return getattr(settings, f"{normalized}_api_key", None)
