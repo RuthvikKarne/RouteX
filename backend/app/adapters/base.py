@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
 from enum import StrEnum
 from typing import Literal
 
@@ -85,3 +86,8 @@ class BaseProviderAdapter(ABC):
     @abstractmethod
     async def complete(self, request: ProviderRequest) -> ProviderResponse:
         """Execute an async completion and return a normalized ProviderResponse."""
+
+    async def stream(self, request: ProviderRequest) -> AsyncIterator[str]:
+        """Yield response content chunks asynchronously as they arrive."""
+        resp = await self.complete(request)
+        yield resp.content

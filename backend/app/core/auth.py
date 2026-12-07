@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import secrets
 import uuid
 from datetime import UTC, datetime
 
+from fastapi import Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.state_store import load_state, save_state_section
@@ -87,3 +89,26 @@ _API_KEY_STORE = ApiKeyStore()
 
 def get_api_key_store() -> ApiKeyStore:
     return _API_KEY_STORE
+
+
+def require_authenticated_tenant(
+    authorization: str | None = Header(default=None),
+) -> str:
+    """Verify Bearer token and return the authenticated tenant_id."""
+    store = get_api_key_store()
+    admin_key = os.environ.get("ROUTEX_ADMIN_KEY")
+
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+        if admin_key and secrets.compare_digest(token, admin_key):
+            return "default"
+        rec = store.verify_key(token)
+        if rec is None:
+            raise HTTPException(status_code=401, detail="Invalid or revoked API key")
+        return rec.tenant_id
+
+    # Allow initial bootstrap only when no API keys have been issued yet
+    if not store._keys and os.environ.get("ROUTEX_REQUIRE_AUTH", "").lower() != "true":
+        return "default"
+
+    raise HTTPException(status_code=401, detail="Missing Bearer authorization token")

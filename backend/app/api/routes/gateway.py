@@ -1,17 +1,18 @@
 import json
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 
-from app.core.auth import get_api_key_store
+from app.core.auth import get_api_key_store, require_authenticated_tenant
 from app.core.config import set_provider_key
 
+from app.adapters.base import ProviderRequest
 from app.cost.budget import BudgetExceededError
 from app.evaluation.evaluators import EvaluationResult
 from app.reliability.executor import AllAttemptsFailedError
 from app.routing.engine import NoEligibleModelError
-from app.routing.models import RoutingDecision
+from app.routing.models import RoutingConstraints, RoutingDecision
 from app.schemas.api import (
     AnalyticsOverviewResponse,
     BenchmarkRunRequest,
@@ -67,28 +68,38 @@ async def chat_completions_stream(
     body: ChatCompletionRequest,
     service: GatewayService = Depends(get_gateway_service),
 ) -> StreamingResponse:
-    """Stream completion tokens and final routing metadata as Server-Sent Events (SSE)."""
+    """Stream completion tokens directly from the provider adapter as SSE."""
+    prompt_text = "\n".join(m.content for m in body.messages)
+    constraints = body.constraints or RoutingConstraints()
     try:
-        result = await service.complete_chat(body)
+        decision = (
+            service.adaptive_router.route(prompt_text, constraints=constraints)
+            if getattr(body, "policy_id", None) == "adaptive-ucb1"
+            else service.routing_engine.route(prompt_text, constraints=constraints)
+        )
+        service.budget_tracker.check_budget(body.user_id)
     except NoEligibleModelError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except BudgetExceededError as exc:
         raise HTTPException(status_code=402, detail=str(exc)) from exc
-    except AllAttemptsFailedError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    adapter = service._adapter_factory(decision.selected_provider)
+    provider_req = ProviderRequest(
+        model=decision.selected_model,
+        messages=body.messages,
+        temperature=body.temperature,
+        max_tokens=body.max_tokens,
+    )
 
     async def event_stream():
-        for word in result.content.split(" "):
-            chunk = json.dumps({"type": "token", "content": f"{word} "})
-            yield f"data: {chunk}\n\n"
+        async for chunk_text in adapter.stream(provider_req):
+            yield f"data: {json.dumps({'type': 'token', 'content': chunk_text})}\n\n"
         done_payload = json.dumps(
             {
                 "type": "done",
-                "request_id": result.request_id,
-                "provider": result.provider,
-                "model": result.model,
-                "estimated_cost_usd": str(result.estimated_cost_usd),
-                "latency_ms": result.latency_ms,
+                "provider": decision.selected_provider,
+                "model": decision.selected_model,
+                "routing_decision": decision.model_dump(mode="json"),
             }
         )
         yield f"data: {done_payload}\n\n"
@@ -131,7 +142,10 @@ class ProviderKeyUpdateRequest(BaseModel):
 
 
 @router.post("/providers/keys")
-async def update_provider_key(payload: ProviderKeyUpdateRequest) -> dict[str, object]:
+async def update_provider_key(
+    payload: ProviderKeyUpdateRequest,
+    _tenant_id: str = Depends(require_authenticated_tenant),
+) -> dict[str, object]:
     allowed = {"openai", "gemini", "anthropic", "groq", "nvidia"}
     normalized = payload.provider.lower().strip()
     if normalized not in allowed:
@@ -146,7 +160,7 @@ class CreateApiKeyRequest(BaseModel):
 
 @router.get("/api-keys")
 async def list_api_keys(
-    x_tenant_id: str = Header(default="default"),
+    tenant_id: str = Depends(require_authenticated_tenant),
 ) -> list[dict[str, object]]:
     store = get_api_key_store()
     return [
@@ -157,19 +171,19 @@ async def list_api_keys(
             "created": k.created_at.date().isoformat(),
             "status": "Revoked" if k.revoked else "Active",
         }
-        for k in store.list_keys(tenant_id=x_tenant_id)
+        for k in store.list_keys(tenant_id=tenant_id)
     ]
 
 
 @router.post("/api-keys")
 async def create_api_key(
     payload: CreateApiKeyRequest,
-    x_tenant_id: str = Header(default="default"),
+    tenant_id: str = Depends(require_authenticated_tenant),
 ) -> dict[str, object]:
     if not payload.name.strip():
         raise HTTPException(status_code=400, detail="Key name is required")
     store = get_api_key_store()
-    rec, raw_key = store.create_key(tenant_id=x_tenant_id, name=payload.name)
+    rec, raw_key = store.create_key(tenant_id=tenant_id, name=payload.name)
     return {
         "id": rec.id,
         "name": rec.name,
@@ -183,10 +197,10 @@ async def create_api_key(
 @router.post("/api-keys/{key_id}/revoke")
 async def revoke_api_key(
     key_id: str,
-    x_tenant_id: str = Header(default="default"),
+    tenant_id: str = Depends(require_authenticated_tenant),
 ) -> dict[str, object]:
     store = get_api_key_store()
-    rec = store.revoke_key(key_id=key_id, tenant_id=x_tenant_id)
+    rec = store.revoke_key(key_id=key_id, tenant_id=tenant_id)
     if rec is None:
         raise HTTPException(status_code=404, detail="API key not found")
     return {"id": rec.id, "status": "Revoked"}
