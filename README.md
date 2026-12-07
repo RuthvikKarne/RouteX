@@ -40,16 +40,26 @@ flowchart LR
 
 ## Core Capabilities
 
-- **Provider-Neutral Gateway:** Unified async adapter contract across OpenAI, Google Gemini, Anthropic, Groq, and NVIDIA NIM.
+- **Provider-Neutral Gateway:** Unified async adapter contract across **OpenAI**, **Google Gemini**, **Anthropic**, **Groq**, and **NVIDIA NIM** with normalized responses, token usage, latency, and error classification.
 - **4-Stage Deterministic Routing Engine:**
-  1. **Request Analysis:** Classifies task category, complexity, context size, and required capabilities.
-  2. **Eligibility Filtering:** Enforces hard constraints (budget, context window, latency, health, allowed providers) before scoring.
-  3. **Weighted Scoring:** Normalizes quality, cost efficiency, latency, and reliability with versioned policy weights.
-  4. **Decision Explanation:** Persists selected model, candidate eligibility reasons, and component scores.
-- **Resilient Execution:** Bounded retries, circuit-breaker awareness, and fallback as distinct attempts.
-- **Cost & Token Accounting:** Tracks input/output tokens, provider-reported vs. estimated usage, and versioned pricing snapshots.
-- **Evaluations & Benchmarks:** Reproducible policy comparisons (static baseline vs. rule-based vs. adaptive UCB1 routing).
-- **Interactive Dashboard:** Live telemetry overview, Playground, Routing Explorer, Cost/Latency analytics, Settings (in-app API key configuration), and a `driver.js` onboarding tour.
+  1. **Stage A — Request Analysis:** Classifies task category, complexity, context size, and required capabilities.
+  2. **Stage B — Eligibility Filtering:** Enforces hard constraints (budget, context window, latency, health, circuit breaker, allowed providers) before scoring.
+  3. **Stage C — Weighted Scoring:** Normalizes quality, cost efficiency, latency, and reliability with versioned policy weights:
+     `score = w_quality * quality + w_cost * cost_efficiency + w_latency * latency_score + w_reliability * reliability`
+  4. **Stage D — Decision Explanation:** Persists selected model, candidate eligibility reasons, component scores, and policy version.
+- **Resilient Execution:** Bounded retries, circuit-breaker awareness, and fallback recorded as distinct `attempt_id`s under a single `request_id`.
+- **Cost & Token Accounting:** Distinguishes provider-reported vs. estimated usage and uses `Decimal`/numeric pricing snapshots.
+- **Evaluations & Benchmarks:** Reproducible policy comparisons (static baseline vs. rule-based vs. adaptive UCB1 routing) on fixed datasets.
+- **Interactive Dashboard:** Live telemetry overview, Playground, Routing Explorer, Cost/Latency analytics, in-app **Settings** for server-side API key configuration, and a `driver.js` onboarding tour.
+
+---
+
+## Security & Safety Invariants
+
+- **Eligibility Before Scoring:** Models that violate hard cost, context, latency, or capability constraints are excluded before scoring.
+- **Server-Side Secrets:** Provider API keys are never returned to the client or written to logs; keys entered in **Settings** are stored server-side via `POST /api/v1/providers/keys`.
+- **Bounded Retries:** Non-retryable errors (authentication, invalid request) fail fast without retry loops.
+- **No Fabricated Cost:** Missing or stale pricing is surfaced explicitly.
 
 ---
 
