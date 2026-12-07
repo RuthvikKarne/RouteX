@@ -41,13 +41,13 @@ def build_performance_dataset(sample_size: int = 100) -> BenchmarkDataset:
         ),
         (
             TaskCategory.EXTRACTION,
-            "Extract name and role as JSON: Alice is an Engineer. Case {index}.",
+            "Extract name and role as JSON: Alice is an Engineer. Benchmark case {index}.",
             [],
             True,
         ),
         (
             TaskCategory.SUMMARIZATION,
-            "Summarize: RouteX routes LLM requests based on cost and quality. Case {index}.",
+            "Summarize: RouteX routes LLM requests based on cost and quality. Benchmark case {index}.",
             ["RouteX"],
             False,
         ),
