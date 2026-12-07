@@ -99,7 +99,7 @@ class SimulatedProviderAdapter(BaseProviderAdapter):
         prompt = request.messages[-1].content
         item_id = prompt.rsplit("Benchmark case ", 1)[-1]
         digest = hashlib.sha256(
-            f"{self.provider_name}:{item_id}".encode("utf-8")
+            f"{self.provider_name}:{item_id}".encode()
         ).digest()
         failure_value = int.from_bytes(digest[:8], "big") / (2**64 - 1)
         if failure_value < self.failure_rate:
