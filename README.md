@@ -116,6 +116,24 @@ Open `http://localhost:3000` (or the live deployment at `https://route-x-sand.ve
 
 ---
 
+## Demonstrations (`backend/scripts/run_demos.py`)
+
+Run the reproducible demonstration suite (no paid API keys required):
+
+```bash
+cd backend
+PYTHONPATH=. python scripts/run_demos.py
+```
+
+1. **Static vs. Rule-Based vs. Adaptive (UCB1) Routing:**
+   - `static`: `avg_expected_latency=1050.0 ms`, `total_est_cost=$0.003800`
+   - `rule-based`: `avg_expected_latency=250.0 ms`, `total_est_cost=$0.002360`
+   - `adaptive-ucb1`: `avg_expected_latency=1062.5 ms`, `total_est_cost=$0.003750`
+2. **Provider Failure & Automatic Fallback:** Simulates a rate-limited primary (`openai`) and automatically falls back to `gemini` as a second distinct attempt (`Fallback used: True`, `2` attempts).
+3. **Concurrent Request Stability:** Executes `25/25` concurrent async requests in `16.3 ms` wall time with `0` errors.
+
+---
+
 ## Documentation
 
 - [AGENTS.md](AGENTS.md) — Repository engineering contract & safety invariants
