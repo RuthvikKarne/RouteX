@@ -165,11 +165,16 @@ export const api = {
           : undefined,
       }),
     }),
-  completeChat: (prompt: string, allowedProviders?: string[]) =>
+  completeChat: (
+    prompt: string,
+    allowedProviders?: string[],
+    policyId: "deterministic-default" | "adaptive-ucb1" = "deterministic-default"
+  ) =>
     fetchJson<ChatCompletionResponse>("/chat/completions", {
       method: "POST",
       body: JSON.stringify({
         messages: [{ role: "user", content: prompt }],
+        policy_id: policyId,
         constraints: allowedProviders?.length
           ? { allowed_providers: allowedProviders }
           : undefined,
