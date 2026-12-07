@@ -15,4 +15,27 @@
   * {
     border-color: #272d45;
   }
+
+  ::selection {
+    background-color: rgba(121, 87, 255, 0.35);
+    color: #f3f4f6;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #080a12;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #272d45;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3b4366;
+  }
 }
