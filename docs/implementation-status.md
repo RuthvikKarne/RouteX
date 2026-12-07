@@ -1,7 +1,7 @@
 # RouteX — Implementation Status
 
 **Last Updated:** 2026-12-07
-**Current Phase:** Phase 4 — Fallback and Reliability (Complete)
+**Current Phase:** Phase 5 — Cost and Token Optimization (Complete)
 
 ---
 
@@ -28,6 +28,7 @@
 - [x] **Phase 2:** Implemented provider-neutral adapter interface (`app/adapters/base.py`), shared HTTP/error normalization (`app/adapters/http_utils.py`), OpenAI/Gemini/Anthropic adapters, adapter registry (`app/adapters/registry.py`), and mocked contract tests (`tests/test_adapters.py`).
 - [x] **Phase 3:** Implemented deterministic routing engine (`app/routing/`): `TaskCategory` classifier, complexity estimator, `ModelRegistry`, hard-constraint `evaluate_eligibility`, normalized `score_candidates`, and `RoutingEngine` with explainable `RoutingDecision` (`tests/test_routing.py`).
 - [x] **Phase 4:** Implemented `CircuitBreaker` (`app/reliability/circuit_breaker.py`) and `ResilientExecutor` (`app/reliability/executor.py`) with bounded retries, exponential backoff, non-retryable error fast-fail, automatic fallback, and per-attempt `AttemptRecord` tracking (`tests/test_reliability.py`).
+- [x] **Phase 5:** Implemented `PricingSnapshot`, `CostRecord`, `SavingsComparison` (`app/cost/models.py`), `calculate_cost` & `compare_against_baseline` (`app/cost/calculator.py`), and `BudgetTracker` (`app/cost/budget.py`) using `Decimal` arithmetic (`tests/test_cost.py`).
 
 ---
 
@@ -40,5 +41,5 @@
 
 ## 4. Next Recommended Task
 
-Begin **Phase 5 — Cost and Token Optimization**:
-- Implement decimal-based cost calculation, pricing snapshots, per-request/per-user cost tracking, budget enforcement, and baseline savings comparison.
+Begin **Phase 6 — LLM Observability**:
+- Integrate optional Langfuse tracing with trace correlation (`request_id`, `attempt_id`, routing decision, usage, cost, latency, errors) and prompt/secret redaction.
