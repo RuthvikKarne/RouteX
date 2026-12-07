@@ -110,6 +110,25 @@ export interface RoutingPolicyInfo {
   mode: string;
 }
 
+export interface PolicyBenchmarkSummary {
+  run_id: string;
+  policy_name: string;
+  dataset_name: string;
+  dataset_version: string;
+  sample_size: number;
+  failures: number;
+  pass_rate: number;
+  avg_quality_score: number;
+  avg_latency_ms: number;
+  total_cost_usd: string;
+}
+
+export interface BenchmarkRunResponse {
+  benchmark_run_id: string;
+  baseline: PolicyBenchmarkSummary;
+  routed: PolicyBenchmarkSummary;
+}
+
 export const api = {
   overview: () => fetchJson<AnalyticsOverview>("/analytics/overview"),
   models: () => fetchJson<{ models: ModelSpec[] }>("/models"),
@@ -121,6 +140,11 @@ export const api = {
     fetchJson<EvaluationResult>("/evaluations/run", {
       method: "POST",
       body: JSON.stringify({ item_id, response_content }),
+    }),
+  runBenchmark: () =>
+    fetchJson<BenchmarkRunResponse>("/benchmarks/run", {
+      method: "POST",
+      body: JSON.stringify({}),
     }),
   previewRoute: (prompt: string, allowedProviders?: string[]) =>
     fetchJson<RoutingDecision>("/route/preview", {

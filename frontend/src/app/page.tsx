@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   api,
   AnalyticsOverview,
+  BenchmarkRunResponse,
   ChatCompletionResponse,
   EvaluationResult,
   ModelSpec,
@@ -23,6 +24,8 @@ export default function Home() {
   const [requests, setRequests] = useState<RequestRecord[]>([]);
   const [evaluations, setEvaluations] = useState<EvaluationResult[]>([]);
   const [policies, setPolicies] = useState<RoutingPolicyInfo[]>([]);
+  const [benchmark, setBenchmark] = useState<BenchmarkRunResponse | null>(null);
+  const [runningBenchmark, setRunningBenchmark] = useState(false);
   const [backendError, setBackendError] = useState<string | null>(null);
 
   const [prompt, setPrompt] = useState(
@@ -63,6 +66,21 @@ export default function Home() {
   useEffect(() => {
     void loadDashboard();
   }, []);
+
+  const handleRunBenchmark = async () => {
+    setRunningBenchmark(true);
+    setBackendError(null);
+    try {
+      const res = await api.runBenchmark();
+      setBenchmark(res);
+    } catch (err) {
+      setBackendError(
+        err instanceof Error ? err.message : "Benchmark run failed"
+      );
+    } finally {
+      setRunningBenchmark(false);
+    }
+  };
 
   const handlePreview = async () => {
     setLoadingPlay(true);
@@ -383,10 +401,68 @@ export default function Home() {
         )}
 
         {tab === "evaluations" && (
-          <section className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
-            <h2 className="mb-4 text-base font-semibold text-white">
-              Evaluation Center
-            </h2>
+          <section className="space-y-6">
+            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-white">
+                    Benchmark Comparison
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Compare static baseline vs rule-based routing on{" "}
+                    <code>routex-core-eval</code>
+                  </p>
+                </div>
+                <button
+                  onClick={handleRunBenchmark}
+                  disabled={runningBenchmark}
+                  className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+                >
+                  {runningBenchmark ? "Running..." : "Run Benchmark"}
+                </button>
+              </div>
+              {benchmark && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
+                      <tr>
+                        <th className="py-2 pr-4">Policy</th>
+                        <th className="py-2 pr-4">Pass Rate</th>
+                        <th className="py-2 pr-4">Avg Quality</th>
+                        <th className="py-2 pr-4">Avg Latency</th>
+                        <th className="py-2">Total Cost</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/70">
+                      {[benchmark.baseline, benchmark.routed].map((row) => (
+                        <tr key={row.policy_name}>
+                          <td className="py-2.5 pr-4 font-medium text-white">
+                            {row.policy_name}
+                          </td>
+                          <td className="py-2.5 pr-4 text-slate-300">
+                            {(row.pass_rate * 100).toFixed(1)}%
+                          </td>
+                          <td className="py-2.5 pr-4 text-slate-300">
+                            {(row.avg_quality_score * 100).toFixed(1)}%
+                          </td>
+                          <td className="py-2.5 pr-4 text-slate-300">
+                            {row.avg_latency_ms} ms
+                          </td>
+                          <td className="py-2.5 text-slate-300">
+                            ${row.total_cost_usd}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
+              <h2 className="mb-4 text-base font-semibold text-white">
+                Evaluation Center
+              </h2>
             {evaluations.length === 0 ? (
               <p className="text-sm text-slate-500">
                 No evaluations recorded yet. Run evaluations via{" "}
@@ -414,6 +490,7 @@ export default function Home() {
                 ))}
               </div>
             )}
+            </div>
           </section>
         )}
 

@@ -97,5 +97,13 @@ def test_models_providers_policies_evals_and_benchmarks() -> None:
         assert bm.status_code == 200
         run_id = bm.json()["benchmark_run_id"]
         assert client.get(f"/api/v1/benchmarks/{run_id}").status_code == 200
+
+        stream = client.post(
+            "/api/v1/chat/completions/stream",
+            json={"messages": [{"role": "user", "content": "Hello"}]},
+        )
+        assert stream.status_code == 200
+        assert "data:" in stream.text
+        assert '"type": "done"' in stream.text
     finally:
         app.dependency_overrides.clear()

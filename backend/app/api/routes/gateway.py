@@ -1,4 +1,7 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 
 from app.cost.budget import BudgetExceededError
 from app.evaluation.evaluators import EvaluationResult
@@ -53,6 +56,40 @@ async def chat_completions(
         raise HTTPException(status_code=402, detail=str(exc)) from exc
     except AllAttemptsFailedError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/chat/completions/stream")
+async def chat_completions_stream(
+    body: ChatCompletionRequest,
+    service: GatewayService = Depends(get_gateway_service),
+) -> StreamingResponse:
+    """Stream completion tokens and final routing metadata as Server-Sent Events (SSE)."""
+    try:
+        result = await service.complete_chat(body)
+    except NoEligibleModelError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except BudgetExceededError as exc:
+        raise HTTPException(status_code=402, detail=str(exc)) from exc
+    except AllAttemptsFailedError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    async def event_stream():
+        for word in result.content.split(" "):
+            chunk = json.dumps({"type": "token", "content": f"{word} "})
+            yield f"data: {chunk}\n\n"
+        done_payload = json.dumps(
+            {
+                "type": "done",
+                "request_id": result.request_id,
+                "provider": result.provider,
+                "model": result.model,
+                "estimated_cost_usd": str(result.estimated_cost_usd),
+                "latency_ms": result.latency_ms,
+            }
+        )
+        yield f"data: {done_payload}\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
 @router.get("/models", response_model=ModelsListResponse)
