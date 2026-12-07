@@ -5,13 +5,15 @@ import {
   api,
   AnalyticsOverview,
   ChatCompletionResponse,
+  EvaluationResult,
   ModelSpec,
   ProviderSummary,
   RequestRecord,
   RoutingDecision,
+  RoutingPolicyInfo,
 } from "@/lib/api";
 
-type Tab = "overview" | "playground" | "models" | "requests";
+type Tab = "overview" | "playground" | "models" | "requests" | "evaluations" | "policies";
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>("overview");
@@ -19,6 +21,8 @@ export default function Home() {
   const [models, setModels] = useState<ModelSpec[]>([]);
   const [providers, setProviders] = useState<ProviderSummary[]>([]);
   const [requests, setRequests] = useState<RequestRecord[]>([]);
+  const [evaluations, setEvaluations] = useState<EvaluationResult[]>([]);
+  const [policies, setPolicies] = useState<RoutingPolicyInfo[]>([]);
   const [backendError, setBackendError] = useState<string | null>(null);
 
   const [prompt, setPrompt] = useState(
@@ -35,16 +39,20 @@ export default function Home() {
   const loadDashboard = async () => {
     try {
       setBackendError(null);
-      const [ov, mod, prov, reqs] = await Promise.all([
+      const [ov, mod, prov, reqs, evals, pols] = await Promise.all([
         api.overview(),
         api.models(),
         api.providers(),
         api.requests(),
+        api.evaluations(),
+        api.policies(),
       ]);
       setOverview(ov);
       setModels(mod.models);
       setProviders(prov);
       setRequests(reqs);
+      setEvaluations(evals);
+      setPolicies(pols);
     } catch (err) {
       setBackendError(
         err instanceof Error ? err.message : "Failed to reach RouteX backend"
@@ -105,6 +113,8 @@ export default function Home() {
                 ["playground", "AI Playground"],
                 ["models", "Models & Providers"],
                 ["requests", "Request History"],
+                ["evaluations", "Evaluations"],
+                ["policies", "Policies"],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -369,6 +379,62 @@ export default function Home() {
                 </table>
               </div>
             )}
+          </section>
+        )}
+
+        {tab === "evaluations" && (
+          <section className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
+            <h2 className="mb-4 text-base font-semibold text-white">
+              Evaluation Center
+            </h2>
+            {evaluations.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                No evaluations recorded yet. Run evaluations via{" "}
+                <code>POST /api/v1/evaluations/run</code>.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {evaluations.map((ev, idx) => (
+                  <div
+                    key={`${ev.item_id}-${idx}`}
+                    className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-950/60 p-3 text-sm"
+                  >
+                    <span className="font-mono text-slate-200">{ev.item_id}</span>
+                    <span className="text-slate-300">
+                      Score: {(ev.quality_score * 100).toFixed(0)}%
+                    </span>
+                    <span
+                      className={
+                        ev.passed ? "text-emerald-400" : "text-rose-400"
+                      }
+                    >
+                      {ev.passed ? "PASS" : "FAIL"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "policies" && (
+          <section className="rounded-lg border border-slate-800 bg-slate-900/50 p-5">
+            <h2 className="mb-4 text-base font-semibold text-white">
+              Routing Policies
+            </h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {policies.map((p) => (
+                <div
+                  key={`${p.policy_id}-${p.version}`}
+                  className="rounded-md border border-slate-800 bg-slate-950/60 p-4"
+                >
+                  <div className="font-medium text-white">{p.policy_id}</div>
+                  <div className="mt-1 text-xs text-slate-400">
+                    Version: {p.version} | Mode: {p.mode}
+                  </div>
+                </div>
+              ))}
+            </div>
           </section>
         )}
       </main>

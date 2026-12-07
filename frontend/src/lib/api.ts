@@ -97,11 +97,31 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export interface EvaluationResult {
+  item_id: string;
+  quality_score: number;
+  passed: boolean;
+  checks: Record<string, boolean>;
+}
+
+export interface RoutingPolicyInfo {
+  policy_id: string;
+  version: string;
+  mode: string;
+}
+
 export const api = {
   overview: () => fetchJson<AnalyticsOverview>("/analytics/overview"),
   models: () => fetchJson<{ models: ModelSpec[] }>("/models"),
   providers: () => fetchJson<ProviderSummary[]>("/providers"),
   requests: () => fetchJson<RequestRecord[]>("/requests"),
+  evaluations: () => fetchJson<EvaluationResult[]>("/evaluations"),
+  policies: () => fetchJson<RoutingPolicyInfo[]>("/routing/policies"),
+  runEvaluation: (item_id: string, response_content: string) =>
+    fetchJson<EvaluationResult>("/evaluations/run", {
+      method: "POST",
+      body: JSON.stringify({ item_id, response_content }),
+    }),
   previewRoute: (prompt: string, allowedProviders?: string[]) =>
     fetchJson<RoutingDecision>("/route/preview", {
       method: "POST",
