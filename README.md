@@ -42,7 +42,7 @@ RouteX is an adaptive LLM gateway and LLMOps platform. It classifies incoming pr
 ## Security & Safety Invariants
 
 - **Eligibility Before Scoring:** Models violating hard cost, context, latency, or capability constraints are excluded before scoring.
-- **Server-Side Secrets:** Provider API keys are never returned to the client or written to logs; keys entered in **Settings** are stored server-side via `POST /api/v1/providers/keys`.
+- **Server-Side Secrets & Bearer Auth:** Provider API keys are never returned to the client or written to logs; `POST /api/v1/providers/keys` and `/api/v1/api-keys` require Bearer API-key authentication (`require_authenticated_tenant`), enforcing tenant isolation.
 - **Bounded Retries:** Non-retryable errors (authentication, invalid request) fail fast without retry loops.
 - **No Fabricated Cost:** Missing or stale pricing is surfaced explicitly.
 
@@ -54,6 +54,7 @@ RouteX is an adaptive LLM gateway and LLMOps platform. It classifies incoming pr
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/api/v1/chat/completions` | Route and execute a chat completion request |
+| `POST` | `/api/v1/chat/completions/stream` | Stream completion chunks directly from the provider adapter as SSE |
 | `POST` | `/api/v1/route/preview` | Preview routing decision and candidate scores without executing |
 | `GET` | `/api/v1/models` | List registered models, capabilities, and pricing |
 | `GET` | `/api/v1/providers` | List configured providers and health status |
@@ -139,14 +140,21 @@ PYTHONPATH=. python scripts/run_performance_benchmark.py
 ```
 Simulated 100-sample run (`5%` failure rate): `static:groq/llama-3.1-8b-instant` (`pass=0.95`, `250.0ms`), `deterministic-rule-based` (`pass=0.97`, `327.32ms`, `$0.00250944`), `adaptive-ucb1:adaptive-v1` (`pass=0.93`, `1012.8ms`, `$0.00475520`).
 
-### 4. Load Testing (`performance/locustfile.py`)
+### 4. Multi-Trial UCB1 Study (`backend/scripts/run_ucb1_study.py`)
+```bash
+cd backend
+PYTHONPATH=. python scripts/run_ucb1_study.py
+```
+5 trials x 100 prompts (`DATASET_V1_100`): `deterministic` (`P50=18.14±0.63 ms`, `P95=24.15±1.02 ms`), `adaptive-ucb1` (`P50=34.78±0.55 ms`, `P95=41.08±1.04 ms`).
+
+### 5. Load Testing (`performance/locustfile.py`)
 ```powershell
 pip install locust
 .\performance\run_load_test.ps1 -TargetHost "http://localhost:8000"
 ```
 
-### 5. Verification
-- **Backend:** `pytest -q` (`58 passed`)
+### 6. Verification
+- **Backend:** `pytest -q` (`60 passed`)
 - **Frontend:** `npm run build` (`18/18` static pages built, TypeScript clean)
 
 ---
