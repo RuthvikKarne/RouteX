@@ -15,7 +15,10 @@ class Settings(BaseSettings):
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
     log_level: str = "INFO"
-    cors_origins: list[str] = ["http://localhost:3000"]
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "https://route-x-sand.vercel.app",
+    ]
 
     database_url: str = "postgresql+psycopg://routex:change-me@localhost:5432/routex"
     redis_url: str = "redis://localhost:6379/0"
