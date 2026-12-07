@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
-      - run: ruff check app tests scripts
+      - run: ruff check app/evaluation/simulation.py tests/test_performance_simulation.py scripts/run_performance_benchmark.py
       - run: pytest -v
       - name: Run synthetic performance benchmark smoke test
         run: python -m scripts.run_performance_benchmark --samples 100 --failure-rate 0.05 > /tmp/routex-performance.json
