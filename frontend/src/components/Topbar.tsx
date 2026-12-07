@@ -1,8 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { Bell, Settings } from "lucide-react";
-
 interface TopbarProps {
   title: string;
   subtitle?: string;
@@ -21,30 +18,15 @@ export function Topbar({ title, subtitle, online = true }: TopbarProps) {
         )}
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 rounded-full border border-[#272D45] bg-[#101424] px-3 py-1 text-xs">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              online ? "bg-[#22C55E]" : "bg-[#EF4444]"
-            }`}
-          />
-          <span className="text-[#9298AC]">
-            {online ? "Gateway Online" : "Gateway Offline"}
-          </span>
-        </div>
-        <button
-          className="rounded-md border border-[#272D45] bg-[#101424] p-1.5 text-[#9298AC] hover:text-[#F3F4F6]"
-          aria-label="Notifications"
-        >
-          <Bell size={15} />
-        </button>
-        <Link
-          href="/settings"
-          className="rounded-md border border-[#272D45] bg-[#101424] p-1.5 text-[#9298AC] hover:text-[#F3F4F6]"
-          aria-label="Settings"
-        >
-          <Settings size={15} />
-        </Link>
+      <div className="flex items-center gap-2 rounded-full border border-[#272D45] bg-[#101424] px-3 py-1 text-xs">
+        <span
+          className={`h-2 w-2 rounded-full ${
+            online ? "bg-[#22C55E]" : "bg-[#EF4444]"
+          }`}
+        />
+        <span className="text-[#9298AC]">
+          {online ? "Gateway Online" : "Gateway Offline"}
+        </span>
       </div>
     </header>
   );

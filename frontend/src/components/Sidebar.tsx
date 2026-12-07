@@ -12,12 +12,10 @@ import {
   DollarSign,
   FlaskConical,
   GitBranch,
-  KeyRound,
   LayoutDashboard,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings,
   Terminal,
   X,
 } from "lucide-react";
@@ -35,8 +33,6 @@ const NAV_ITEMS = [
   { href: "/evaluations", label: "Evaluations", icon: FlaskConical },
   { href: "/benchmarks", label: "Benchmarks", icon: BarChart3 },
   { href: "/adaptive-routing", label: "Adaptive Routing", icon: GitBranch },
-  { href: "/api-keys", label: "API Keys", icon: KeyRound },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function Sidebar() {
