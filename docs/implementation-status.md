@@ -1,7 +1,7 @@
 # RouteX — Implementation Status
 
 **Last Updated:** 2026-12-07
-**Current Phase:** Phase 8 — Adaptive Routing (Complete)
+**Current Phase:** Phase 9 — Backend APIs (Complete)
 
 ---
 
@@ -32,6 +32,7 @@
 - [x] **Phase 6:** Implemented secret/prompt redaction (`app/observability/redaction.py`) and non-blocking `ObservabilityService` with `TraceEvent` correlation (`app/observability/tracer.py`, `tests/test_observability.py`).
 - [x] **Phase 7:** Implemented versioned `BenchmarkDataset` (`app/evaluation/dataset.py`), deterministic `evaluate_response` (`app/evaluation/evaluators.py`), and `BenchmarkRunner` comparing static baseline vs rule-based routing (`app/evaluation/benchmark.py`, `tests/test_evaluation.py`).
 - [x] **Phase 8:** Implemented contextual UCB1 `AdaptiveRouter` (`app/routing/adaptive.py`) with hard-constraint enforcement, `compute_reward` quality threshold, policy versioning, and rollback (`tests/test_adaptive.py`).
+- [x] **Phase 9:** Implemented all `/api/v1` REST endpoints (`app/api/routes/gateway.py`), typed schemas (`app/schemas/api.py`), and `GatewayService` (`app/services/gateway.py`) with integration tests (`tests/test_api.py`).
 
 ---
 
@@ -44,5 +45,5 @@
 
 ## 4. Next Recommended Task
 
-Begin **Phase 9 — Backend APIs**:
-- Implement versioned `/api/v1` REST endpoints (`/chat/completions`, `/route/preview`, `/models`, `/providers`, `/requests`, `/analytics/*`, `/routing/policies`, `/evaluations`, `/benchmarks`).
+Begin **Phase 10 — Database Architecture**:
+- Implement SQLAlchemy 2.x ORM models for all 16 core entities (`users`, `api_keys`, `providers`, `models`, `routing_policies`, `requests`, `routing_decisions`, `model_attempts`, `token_usage`, `pricing_snapshots`, `cost_records`, `evaluations`, `benchmark_runs`, `benchmark_results`, `model_performance`, `audit_logs`) and initial Alembic migration.

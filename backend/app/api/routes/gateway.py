@@ -1,0 +1,160 @@
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from app.cost.budget import BudgetExceededError
+from app.evaluation.evaluators import EvaluationResult
+from app.reliability.executor import AllAttemptsFailedError
+from app.routing.engine import NoEligibleModelError
+from app.routing.models import RoutingDecision
+from app.schemas.api import (
+    AnalyticsOverviewResponse,
+    BenchmarkRunRequest,
+    BenchmarkRunResponse,
+    ChatCompletionRequest,
+    ChatCompletionResponse,
+    EvaluationRunRequest,
+    ModelsListResponse,
+    ProviderSummary,
+    RequestRecordResponse,
+    RoutePreviewRequest,
+)
+from app.services.gateway import GatewayService
+
+router = APIRouter(tags=["gateway"])
+
+_default_service = GatewayService()
+
+
+def get_gateway_service() -> GatewayService:
+    """Dependency provider for GatewayService (overridable in tests)."""
+    return _default_service
+
+
+@router.post("/route/preview", response_model=RoutingDecision)
+async def preview_route(
+    body: RoutePreviewRequest,
+    service: GatewayService = Depends(get_gateway_service),
+) -> RoutingDecision:
+    try:
+        return service.preview_route(body.prompt, constraints=body.constraints)
+    except NoEligibleModelError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/chat/completions", response_model=ChatCompletionResponse)
+async def chat_completions(
+    body: ChatCompletionRequest,
+    service: GatewayService = Depends(get_gateway_service),
+) -> ChatCompletionResponse:
+    try:
+        return await service.complete_chat(body)
+    except NoEligibleModelError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except BudgetExceededError as exc:
+        raise HTTPException(status_code=402, detail=str(exc)) from exc
+    except AllAttemptsFailedError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/models", response_model=ModelsListResponse)
+async def list_models(
+    service: GatewayService = Depends(get_gateway_service),
+) -> ModelsListResponse:
+    return ModelsListResponse(models=service.list_models())
+
+
+@router.get("/providers", response_model=list[ProviderSummary])
+async def list_providers(
+    service: GatewayService = Depends(get_gateway_service),
+) -> list[ProviderSummary]:
+    return service.list_providers()
+
+
+@router.get("/requests", response_model=list[RequestRecordResponse])
+async def list_requests(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    service: GatewayService = Depends(get_gateway_service),
+) -> list[RequestRecordResponse]:
+    return service.list_requests(limit=limit, offset=offset)
+
+
+@router.get("/requests/{request_id}", response_model=RequestRecordResponse)
+async def get_request(
+    request_id: str,
+    service: GatewayService = Depends(get_gateway_service),
+) -> RequestRecordResponse:
+    rec = service.get_request(request_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return rec
+
+
+@router.get("/analytics/overview", response_model=AnalyticsOverviewResponse)
+async def analytics_overview(
+    service: GatewayService = Depends(get_gateway_service),
+) -> AnalyticsOverviewResponse:
+    return service.analytics_overview()
+
+
+@router.get("/analytics/costs")
+async def analytics_costs(
+    service: GatewayService = Depends(get_gateway_service),
+) -> dict:
+    overview = service.analytics_overview()
+    return {"total_cost_usd": overview.total_cost_usd, "total_requests": overview.total_requests}
+
+
+@router.get("/analytics/latency")
+async def analytics_latency(
+    service: GatewayService = Depends(get_gateway_service),
+) -> dict:
+    overview = service.analytics_overview()
+    return {"avg_latency_ms": overview.avg_latency_ms, "total_requests": overview.total_requests}
+
+
+@router.get("/routing/policies")
+async def list_routing_policies() -> list[dict[str, str]]:
+    return [
+        {"policy_id": "deterministic-default", "version": "1.0.0", "mode": "deterministic"},
+        {"policy_id": "adaptive-ucb1", "version": "adaptive-v1", "mode": "adaptive"},
+    ]
+
+
+@router.post("/evaluations/run", response_model=EvaluationResult)
+async def run_evaluation(
+    body: EvaluationRunRequest,
+    service: GatewayService = Depends(get_gateway_service),
+) -> EvaluationResult:
+    res = service.run_evaluation(body.item_id, body.response_content)
+    if res is None:
+        raise HTTPException(status_code=404, detail=f"Benchmark item '{body.item_id}' not found")
+    return res
+
+
+@router.get("/evaluations", response_model=list[EvaluationResult])
+async def list_evaluations(
+    service: GatewayService = Depends(get_gateway_service),
+) -> list[EvaluationResult]:
+    return service.list_evaluations()
+
+
+@router.post("/benchmarks/run", response_model=BenchmarkRunResponse)
+async def run_benchmark(
+    body: BenchmarkRunRequest,
+    service: GatewayService = Depends(get_gateway_service),
+) -> BenchmarkRunResponse:
+    return await service.run_benchmark(
+        baseline_provider=body.baseline_provider,
+        baseline_model=body.baseline_model,
+    )
+
+
+@router.get("/benchmarks/{benchmark_run_id}", response_model=BenchmarkRunResponse)
+async def get_benchmark(
+    benchmark_run_id: str,
+    service: GatewayService = Depends(get_gateway_service),
+) -> BenchmarkRunResponse:
+    res = service.get_benchmark(benchmark_run_id)
+    if res is None:
+        raise HTTPException(status_code=404, detail="Benchmark run not found")
+    return res
