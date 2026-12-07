@@ -31,42 +31,16 @@ def test_adaptive_router_explores_then_exploits_eligible_models() -> None:
     d1 = router.route(prompt)
     assert d1.policy_id == "adaptive-ucb1"
 
-    # Record strong reward for gemini-2.0-flash and poor reward for others
-    router.record_outcome(
-        task_category=TaskCategory.CODING,
-        complexity_score=d1.complexity_score,
-        provider="gemini",
-        model_id="gemini-2.0-flash",
-        reward=0.95,
-    )
-    router.record_outcome(
-        task_category=TaskCategory.CODING,
-        complexity_score=d1.complexity_score,
-        provider="openai",
-        model_id="gpt-4o-mini",
-        reward=0.20,
-    )
-    router.record_outcome(
-        task_category=TaskCategory.CODING,
-        complexity_score=d1.complexity_score,
-        provider="anthropic",
-        model_id="claude-3-5-haiku-latest",
-        reward=0.20,
-    )
-    router.record_outcome(
-        task_category=TaskCategory.CODING,
-        complexity_score=d1.complexity_score,
-        provider="groq",
-        model_id="llama-3.3-70b-versatile",
-        reward=0.20,
-    )
-    router.record_outcome(
-        task_category=TaskCategory.CODING,
-        complexity_score=d1.complexity_score,
-        provider="nvidia",
-        model_id="meta/llama-3.1-70b-instruct",
-        reward=0.20,
-    )
+    # Record strong reward for gemini-2.0-flash and poor reward for all other eligible models
+    for spec in router._registry.list_models():
+        reward = 0.95 if (spec.provider == "gemini" and spec.model_id == "gemini-2.0-flash") else 0.20
+        router.record_outcome(
+            task_category=TaskCategory.CODING,
+            complexity_score=d1.complexity_score,
+            provider=spec.provider,
+            model_id=spec.model_id,
+            reward=reward,
+        )
 
     d2 = router.route(prompt)
     assert d2.selected_provider == "gemini"
