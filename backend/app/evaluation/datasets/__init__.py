@@ -166,3 +166,23 @@ def _build_dataset_v1_100() -> list[DatasetItem]:
 
 
 DATASET_V1_100: list[DatasetItem] = _build_dataset_v1_100()
+
+
+def _build_dataset_v2_300() -> list[DatasetItem]:
+    base = _build_dataset_v1_100()
+    items = list(base)
+    difficulties = ("beginner", "intermediate", "production-grade")
+    for round_idx, diff in enumerate(difficulties[1:], start=2):
+        for item in base:
+            items.append(
+                DatasetItem(
+                    item_id=f"{item.item_id}-r{round_idx}",
+                    category=item.category,
+                    prompt=f"[{diff}] {item.prompt}",
+                    expected_keywords=item.expected_keywords,
+                )
+            )
+    return items
+
+
+DATASET_V2_300: list[DatasetItem] = _build_dataset_v2_300()

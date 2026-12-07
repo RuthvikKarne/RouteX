@@ -1,7 +1,7 @@
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 
 from app.core.config import set_provider_key
@@ -100,6 +100,21 @@ async def list_models(
     service: GatewayService = Depends(get_gateway_service),
 ) -> ModelsListResponse:
     return ModelsListResponse(models=service.list_models())
+
+
+@router.get("/metrics", response_class=PlainTextResponse)
+async def prometheus_metrics(
+    service: GatewayService = Depends(get_gateway_service),
+) -> str:
+    overview = service.analytics_overview()
+    return "\n".join(
+        [
+            f"routex_requests_total {overview.total_requests}",
+            f"routex_total_cost_usd {float(overview.total_cost_usd):.6f}",
+            f"routex_avg_latency_ms {overview.avg_latency_ms}",
+            f"routex_success_rate {overview.success_rate}",
+        ]
+    ) + "\n"
 
 
 @router.get("/providers", response_model=list[ProviderSummary])
