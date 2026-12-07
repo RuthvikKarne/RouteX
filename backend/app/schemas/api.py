@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -19,6 +20,7 @@ class ChatCompletionRequest(BaseModel):
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     max_tokens: int | None = Field(default=None, ge=1)
     constraints: RoutingConstraints | None = None
+    policy_id: Literal["deterministic-default", "adaptive-ucb1"] = "deterministic-default"
     user_id: str = "default-user"
 
 
