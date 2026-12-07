@@ -116,21 +116,46 @@ Open `http://localhost:3000` (or the live deployment at `https://route-x-sand.ve
 
 ---
 
-## Demonstrations (`backend/scripts/run_demos.py`)
+## Demonstrations & Experiments
 
-Run the reproducible demonstration suite (no paid API keys required):
+### 1. Reproducible Demo (`backend/scripts/run_demos.py`)
 
 ```bash
 cd backend
 PYTHONPATH=. python scripts/run_demos.py
 ```
 
-1. **Static vs. Rule-Based vs. Adaptive (UCB1) Routing:**
-   - `static`: `avg_expected_latency=1050.0 ms`, `total_est_cost=$0.003800`
-   - `rule-based`: `avg_expected_latency=250.0 ms`, `total_est_cost=$0.002360`
-   - `adaptive-ucb1`: `avg_expected_latency=1062.5 ms`, `total_est_cost=$0.003750`
-2. **Provider Failure & Automatic Fallback:** Simulates a rate-limited primary (`openai`) and automatically falls back to `gemini` as a second distinct attempt (`Fallback used: True`, `2` attempts).
-3. **Concurrent Request Stability:** Executes `25/25` concurrent async requests in `16.3 ms` wall time with `0` errors.
+- **Static vs. Rule-Based vs. Adaptive (UCB1) Routing:** Compares expected latency and estimated cost across strategies.
+- **Provider Failure & Automatic Fallback:** Simulates a rate-limited primary (`openai`) and automatically falls back to `gemini` as a second distinct attempt (`Fallback used: True`, `2` attempts).
+- **Concurrent Request Stability:** Executes `25/25` concurrent async requests in `16.3 ms` wall time with `0` errors.
+
+### 2. Benchmark & Validation Experiments (`backend/scripts/run_experiments.py`)
+
+```bash
+cd backend
+PYTHONPATH=. python scripts/run_experiments.py
+```
+
+- **Experiment A (100-Prompt Policy Comparison, `routex-v1-100`, simulated adapters):**
+  - `static:openai/gpt-4o`: `pass=53.0%`, `quality=0.765`, `avg_lat=32.50ms`
+  - `rule-based`: `pass=53.0%`, `quality=0.765`, `avg_lat=12.50ms`, `cost=$0.005320`
+  - `adaptive-ucb1`: `pass=53.0%`, `quality=0.765`, `avg_lat=47.46ms`, `cost=$0.009396`
+- **Experiment B (Reliability & Fallback):** Auth failures fail fast and fall back (`attempts=2`, `fallback_used=True`); total provider outage raises a controlled `AllAttemptsFailedError`.
+- **Experiment D (Hard Constraints):** `allowed_providers={"openai"}` selects `openai/gpt-4o-mini`; `max_latency_ms=500` selects `nvidia/nvidia/nemotron-3.5-bolt-e4b` (`350.0ms`).
+
+### 3. Load Testing (`performance/locustfile.py`)
+
+```bash
+pip install locust
+locust -f performance/locustfile.py
+```
+
+Open `http://localhost:8089` to run concurrent user load tests (`1`, `10`, `25`, `50`, `100` users) and measure RPS, P50/P95/P99 latency, and error rates.
+
+### 4. Verification
+
+- **Backend:** `pytest -q` (`49 passed`)
+- **Frontend:** `npm run build` (`18/18` static pages built, TypeScript clean)
 
 ---
 
