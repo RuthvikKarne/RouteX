@@ -1,7 +1,7 @@
 # RouteX — Implementation Status
 
 **Last Updated:** 2026-12-07
-**Current Phase:** Phase 11 — Frontend Development (Complete)
+**Current Phase:** Phase 12 — Authentication and Security (Complete)
 
 ---
 
@@ -35,6 +35,7 @@
 - [x] **Phase 9:** Implemented all `/api/v1` REST endpoints (`app/api/routes/gateway.py`), typed schemas (`app/schemas/api.py`), and `GatewayService` (`app/services/gateway.py`) with integration tests (`tests/test_api.py`).
 - [x] **Phase 10:** Implemented SQLAlchemy 2.x ORM models for all 16 core entities (`app/db/models.py`) with UUIDs, foreign keys, UTC timestamps, `Numeric(14, 8)` currency fields, and wired `alembic/env.py`.
 - [x] **Phase 11:** Scaffolded Next.js App Router + TypeScript + Tailwind CSS dashboard (`frontend/`) with typed API client (`src/lib/api.ts`) and enterprise dark-navy UI (`src/app/page.tsx`: Overview, AI Playground, Models & Providers, Request History).
+- [x] **Phase 12:** Implemented PBKDF2-SHA256 password hashing (`app/security/passwords.py`), `APIKeyManager` with SHA-256 hashing and tenant-isolated revocation (`app/security/api_keys.py`), sliding-window `RateLimiter` (`app/security/rate_limit.py`), CORS middleware, and security tests (`tests/test_security.py`).
 
 ---
 
@@ -47,5 +48,5 @@
 
 ## 4. Next Recommended Task
 
-Begin **Phase 12 — Authentication and Security**:
-- Implement API key generation/hashing/revocation, password hashing, JWT validation, tenant isolation, rate limiting, and secure CORS configuration.
+Begin **Phase 13–15 — Docker, Deployment, and Documentation**:
+- Add `backend/Dockerfile`, `frontend/Dockerfile`, full `infrastructure/docker-compose.yml`, and core architecture/API/deployment docs.
