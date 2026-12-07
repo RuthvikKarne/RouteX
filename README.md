@@ -1,18 +1,129 @@
+<div align="center">
+
 # RouteX
 
-**RouteX** is a production-oriented adaptive LLM gateway and LLMOps platform. It accepts application requests, classifies tasks and complexity, filters eligible models against hard constraints, scores candidates, executes requests through provider-neutral adapters with bounded retries and fallback, and records decisions, usage, latency, and cost.
+**Adaptive LLM Gateway & LLMOps Platform**
 
-## Project Structure
+[![Live Frontend](https://img.shields.io/badge/Frontend-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://route-x-sand.vercel.app/)
+[![Live Backend](https://img.shields.io/badge/Backend-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://routex-backend-anlr.onrender.com/)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-App%20Router-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 
-- `backend/` — FastAPI application, routing engine, provider adapters, persistence, and tests
-- `frontend/` — Next.js App Router dashboard (TypeScript, Tailwind CSS, Recharts, TanStack Query)
-- `infrastructure/` — Docker Compose and deployment configuration
-- `docs/` — Architecture, setup, product scope, and implementation status
+RouteX accepts an application request, classifies task category and complexity, filters eligible models against hard constraints, scores candidates, executes through provider-neutral adapters with bounded retries and fallback, and records decisions, usage, latency, and cost.
+
+</div>
+
+---
+
+## Architecture & Request Lifecycle
+
+```mermaid
+flowchart LR
+    A[Client / Playground] --> B[FastAPI Gateway /api/v1]
+    B --> C[Stage A: Request Analysis]
+    C --> D[Stage B: Eligibility Filter]
+    D --> E[Stage C: Policy Scoring]
+    E --> F[Stage D: Decision Record]
+    F --> G[Reliability Executor]
+    G -->|Bounded Retry / Fallback| H[Provider Adapters]
+    H --> H1[OpenAI]
+    H --> H2[Google Gemini]
+    H --> H3[Anthropic]
+    H --> H4[Groq]
+    H --> H5[NVIDIA NIM]
+    G --> I[(Telemetry & Cost Store)]
+    I --> J[Next.js Dashboard]
+```
+
+---
+
+## Core Capabilities
+
+- **Provider-Neutral Gateway:** Unified async adapter contract across OpenAI, Google Gemini, Anthropic, Groq, and NVIDIA NIM.
+- **4-Stage Deterministic Routing Engine:**
+  1. **Request Analysis:** Classifies task category, complexity, context size, and required capabilities.
+  2. **Eligibility Filtering:** Enforces hard constraints (budget, context window, latency, health, allowed providers) before scoring.
+  3. **Weighted Scoring:** Normalizes quality, cost efficiency, latency, and reliability with versioned policy weights.
+  4. **Decision Explanation:** Persists selected model, candidate eligibility reasons, and component scores.
+- **Resilient Execution:** Bounded retries, circuit-breaker awareness, and fallback as distinct attempts.
+- **Cost & Token Accounting:** Tracks input/output tokens, provider-reported vs. estimated usage, and versioned pricing snapshots.
+- **Evaluations & Benchmarks:** Reproducible policy comparisons (static baseline vs. rule-based vs. adaptive UCB1 routing).
+- **Interactive Dashboard:** Live telemetry overview, Playground, Routing Explorer, Cost/Latency analytics, Settings (in-app API key configuration), and a `driver.js` onboarding tour.
+
+---
+
+<details>
+<summary><b>API Endpoints (<code>/api/v1</code>)</b> — Click to expand</summary>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/v1/chat/completions` | Route and execute a chat completion request |
+| `POST` | `/api/v1/route/preview` | Preview routing decision and candidate scores without executing |
+| `GET` | `/api/v1/models` | List registered models, capabilities, and pricing |
+| `GET` | `/api/v1/providers` | List configured providers and health status |
+| `POST` | `/api/v1/providers/keys` | Save provider API keys server-side at runtime |
+| `GET` | `/api/v1/requests` | List recent requests and execution metadata |
+| `GET` | `/api/v1/requests/{request_id}` | Inspect full request, attempts, and routing decision |
+| `GET` | `/api/v1/analytics/overview` | Aggregated request, cost, latency, and success metrics |
+| `GET` | `/api/v1/analytics/costs` | Cost breakdown by model and provider |
+| `GET` | `/api/v1/analytics/latency` | Latency distribution and trends |
+| `POST` | `/api/v1/evaluations/run` | Run deterministic or model-based quality evaluations |
+| `POST` | `/api/v1/benchmarks/run` | Compare routing policies on a fixed dataset |
+
+</details>
+
+<details>
+<summary><b>Project Structure</b> — Click to expand</summary>
+
+```text
+├── backend/                # FastAPI app, routing engine, adapters, persistence, pytest suite
+├── frontend/               # Next.js App Router dashboard (TypeScript, Tailwind, Recharts, TanStack Query)
+├── infrastructure/         # Docker Compose and deployment configuration
+├── docs/                   # Architecture, setup, product scope, and implementation status
+├── .env.example            # Environment variable template
+├── AGENTS.md               # Repository engineering contract
+└── SKILL.md                # Step-by-step implementation playbook
+```
+
+</details>
+
+<details>
+<summary><b>Local Development Setup</b> — Click to expand</summary>
+
+### 1. Environment Variables
+Copy `.env.example` to `.env` and add any provider keys you want to use (or configure them later in the **Settings** tab of the web UI):
+
+```bash
+cp .env.example .env
+```
+
+### 2. Backend (FastAPI)
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate      # Windows
+pip install -e ".[dev]"
+uvicorn app.main:app --reload --port 8000
+```
+
+### 3. Frontend (Next.js)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000` (or the live deployment at `https://route-x-sand.vercel.app/`).
+
+</details>
+
+---
 
 ## Documentation
 
-- [AGENTS.md](AGENTS.md) — Repository engineering contract
-- [SKILL.md](SKILL.md) — Step-by-step implementation playbook
+- [AGENTS.md](AGENTS.md) — Repository engineering contract & safety invariants
+- [SKILL.md](SKILL.md) — Implementation playbook
 - [docs/implementation-status.md](docs/implementation-status.md) — Current progress and checklist
 - [docs/development-setup.md](docs/development-setup.md) — Local environment setup
 - [docs/product-scope.md](docs/product-scope.md) — MVP boundary and acceptance criteria
