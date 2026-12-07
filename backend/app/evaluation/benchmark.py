@@ -16,6 +16,7 @@ from app.cost.models import PricingSnapshot
 from app.evaluation.dataset import BenchmarkDataset
 from app.evaluation.evaluators import evaluate_response
 from app.routing.engine import RoutingEngine
+from app.routing.models import RoutingConstraints
 
 
 class PolicyBenchmarkSummary(BaseModel):
@@ -65,9 +66,10 @@ class BenchmarkRunner:
         dataset: BenchmarkDataset,
         engine: RoutingEngine,
         policy_name: str = "rule-based",
+        constraints: RoutingConstraints | None = None,
     ) -> PolicyBenchmarkSummary:
         def selector(prompt: str) -> tuple[str, str]:
-            decision = engine.route(prompt)
+            decision = engine.route(prompt, constraints=constraints)
             return decision.selected_provider, decision.selected_model
 
         return await self._execute_run(

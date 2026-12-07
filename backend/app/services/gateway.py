@@ -225,6 +225,27 @@ class GatewayService:
         baseline_model: str,
     ) -> BenchmarkRunResponse:
         dataset = default_benchmark_dataset()
+        settings = get_settings()
+        configured = {
+            p
+            for p, key in (
+                ("openai", settings.openai_api_key),
+                ("gemini", settings.gemini_api_key),
+                ("anthropic", settings.anthropic_api_key),
+                ("nvidia", settings.nvidia_api_key),
+                ("groq", settings.groq_api_key),
+            )
+            if key
+        }
+        if configured and baseline_provider not in configured:
+            first_provider = next(iter(configured))
+            first_model = next(
+                (m.model_id for m in self.registry.list_models() if m.provider == first_provider),
+                baseline_model,
+            )
+            baseline_provider = first_provider
+            baseline_model = first_model
+
         snapshots = {
             (m.provider, m.model_id): PricingSnapshot(
                 version="2026-12-01",
@@ -247,6 +268,7 @@ class GatewayService:
         routed = await runner.run_routing_policy(
             dataset=dataset,
             engine=self.routing_engine,
+            constraints=RoutingConstraints(allowed_providers=configured) if configured else None,
         )
         run_id = str(uuid.uuid4())
         result = BenchmarkRunResponse(

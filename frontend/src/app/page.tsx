@@ -54,6 +54,7 @@ export default function Home() {
 
   const [benchmark, setBenchmark] = useState<BenchmarkRunResponse | null>(null);
   const [runningBenchmark, setRunningBenchmark] = useState(false);
+  const [hoveredModel, setHoveredModel] = useState<string | null>(null);
 
   const loadDashboard = async () => {
     try {
@@ -225,6 +226,75 @@ export default function Home() {
                       : "0.0%"
                   }
                 />
+              </div>
+
+              <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                      All Models — Latency &amp; Cost Comparison
+                    </h2>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Hover a model to highlight its latency and cost profile
+                    </p>
+                  </div>
+                  {hoveredModel && (
+                    <span className="rounded border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 font-mono text-xs text-blue-400">
+                      {hoveredModel}
+                    </span>
+                  )}
+                </div>
+
+                {models.length === 0 ? (
+                  <p className="py-4 text-xs text-zinc-500">
+                    No models registered.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {models.map((m) => {
+                      const key = `${m.provider}/${m.model_id}`;
+                      const isHovered = hoveredModel === key;
+                      const isDimmed = hoveredModel !== null && !isHovered;
+                      const maxLatency = Math.max(
+                        ...models.map((x) => x.expected_latency_ms),
+                        1
+                      );
+                      const widthPct = Math.max(
+                        6,
+                        (m.expected_latency_ms / maxLatency) * 100
+                      );
+                      return (
+                        <div
+                          key={key}
+                          onMouseEnter={() => setHoveredModel(key)}
+                          onMouseLeave={() => setHoveredModel(null)}
+                          className={`cursor-pointer rounded px-2 py-1.5 transition-opacity duration-150 ${
+                            isDimmed ? "opacity-25" : "opacity-100"
+                          } ${isHovered ? "bg-zinc-800/60" : ""}`}
+                        >
+                          <div className="mb-1 flex items-center justify-between text-xs">
+                            <span className="font-medium text-zinc-200">
+                              {m.display_name}
+                            </span>
+                            <span className="font-mono tabular-nums text-zinc-400">
+                              {m.expected_latency_ms} ms · $
+                              {m.input_cost_per_1m}/1M in · Q:
+                              {(m.quality_score * 100).toFixed(0)}%
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800/80">
+                            <div
+                              className={`h-full rounded-full transition-colors duration-150 ${
+                                isHovered ? "bg-blue-500" : "bg-zinc-500"
+                              }`}
+                              style={{ width: `${widthPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-md border border-zinc-800/80 bg-[#12151B]">
@@ -545,20 +615,77 @@ export default function Home() {
           )}
 
           {tab === "policies" && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {policies.map((p) => (
-                <div
-                  key={`${p.policy_id}-${p.version}`}
-                  className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4"
-                >
-                  <div className="font-mono text-sm font-medium text-zinc-100">
-                    {p.policy_id}
-                  </div>
-                  <div className="mt-1 text-xs text-zinc-400">
-                    Version {p.version} · {p.mode}
-                  </div>
-                </div>
-              ))}
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {policies.map((p) => {
+                  const isDeterministic = p.mode === "deterministic";
+                  return (
+                    <div
+                      key={`${p.policy_id}-${p.version}`}
+                      className="rounded-md border border-zinc-800/80 bg-[#12151B] p-5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-sm font-medium text-zinc-100">
+                          {p.policy_id}
+                        </span>
+                        <span
+                          className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                            isDeterministic
+                              ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                              : "border border-blue-500/30 bg-blue-500/10 text-blue-400"
+                          }`}
+                        >
+                          {p.mode}
+                        </span>
+                      </div>
+                      <div className="mt-1 font-mono text-xs text-zinc-500">
+                        Version {p.version}
+                      </div>
+                      <div className="mt-4 space-y-2 border-t border-zinc-800/80 pt-3 text-xs text-zinc-400">
+                        {isDeterministic ? (
+                          <>
+                            <div className="flex justify-between">
+                              <span>Quality Weight</span>
+                              <span className="font-mono text-zinc-200">45%</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Cost Efficiency Weight</span>
+                              <span className="font-mono text-zinc-200">25%</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Latency &amp; Reliability</span>
+                              <span className="font-mono text-zinc-200">
+                                15% / 15%
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex justify-between">
+                              <span>Algorithm</span>
+                              <span className="font-mono text-zinc-200">
+                                Contextual UCB1
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Min Quality Threshold</span>
+                              <span className="font-mono text-zinc-200">
+                                0.60
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Hard Constraints</span>
+                              <span className="font-mono text-zinc-200">
+                                Enforced Pre-Scoring
+                              </span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </main>
