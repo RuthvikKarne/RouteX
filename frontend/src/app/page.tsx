@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SpotlightCard } from "@/components/SpotlightCard";
 import {
   api,
   AnalyticsOverview,
@@ -767,11 +768,13 @@ export default function Home() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
-      <div className="text-xs text-zinc-400">{label}</div>
-      <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-white">
+    <SpotlightCard className="p-5">
+      <div className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+        {label}
+      </div>
+      <div className="mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums text-white">
         {value}
       </div>
-    </div>
+    </SpotlightCard>
   );
 }
