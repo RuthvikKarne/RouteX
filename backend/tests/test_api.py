@@ -80,7 +80,7 @@ def test_models_providers_policies_evals_and_benchmarks() -> None:
     client = _client_with_fake_gateway()
     try:
         assert client.get("/api/v1/models").status_code == 200
-        assert len(client.get("/api/v1/providers").json()) == 3
+        assert len(client.get("/api/v1/providers").json()) == 5
         assert len(client.get("/api/v1/routing/policies").json()) == 2
         assert client.get("/api/v1/analytics/costs").status_code == 200
         assert client.get("/api/v1/analytics/latency").status_code == 200

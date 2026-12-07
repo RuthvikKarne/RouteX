@@ -53,6 +53,20 @@ def test_adaptive_router_explores_then_exploits_eligible_models() -> None:
         model_id="claude-3-5-haiku-latest",
         reward=0.20,
     )
+    router.record_outcome(
+        task_category=TaskCategory.CODING,
+        complexity_score=d1.complexity_score,
+        provider="groq",
+        model_id="llama-3.3-70b-versatile",
+        reward=0.20,
+    )
+    router.record_outcome(
+        task_category=TaskCategory.CODING,
+        complexity_score=d1.complexity_score,
+        provider="nvidia",
+        model_id="meta/llama-3.1-70b-instruct",
+        reward=0.20,
+    )
 
     d2 = router.route(prompt)
     assert d2.selected_provider == "gemini"

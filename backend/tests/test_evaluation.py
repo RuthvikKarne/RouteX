@@ -61,6 +61,8 @@ async def test_benchmark_runner_compares_static_vs_rule_based() -> None:
         "openai": _MockEvalAdapter("openai", latency_ms=100.0),
         "gemini": _MockEvalAdapter("gemini", latency_ms=50.0),
         "anthropic": _MockEvalAdapter("anthropic", latency_ms=120.0),
+        "groq": _MockEvalAdapter("groq", latency_ms=40.0),
+        "nvidia": _MockEvalAdapter("nvidia", latency_ms=90.0),
     }
     snapshots = {
         ("openai", "gpt-4o-mini"): PricingSnapshot(
