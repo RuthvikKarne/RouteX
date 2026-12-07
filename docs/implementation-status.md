@@ -1,7 +1,7 @@
 # RouteX — Implementation Status
 
 **Last Updated:** 2026-12-07
-**Current Phase:** Phase 3 — Intelligent Routing Engine (Complete)
+**Current Phase:** Phase 4 — Fallback and Reliability (Complete)
 
 ---
 
@@ -27,6 +27,7 @@
 - [x] **Verification:** `ruff check app tests` passed (0 errors); `pytest -v` passed (2/2 tests in `tests/test_health.py`).
 - [x] **Phase 2:** Implemented provider-neutral adapter interface (`app/adapters/base.py`), shared HTTP/error normalization (`app/adapters/http_utils.py`), OpenAI/Gemini/Anthropic adapters, adapter registry (`app/adapters/registry.py`), and mocked contract tests (`tests/test_adapters.py`).
 - [x] **Phase 3:** Implemented deterministic routing engine (`app/routing/`): `TaskCategory` classifier, complexity estimator, `ModelRegistry`, hard-constraint `evaluate_eligibility`, normalized `score_candidates`, and `RoutingEngine` with explainable `RoutingDecision` (`tests/test_routing.py`).
+- [x] **Phase 4:** Implemented `CircuitBreaker` (`app/reliability/circuit_breaker.py`) and `ResilientExecutor` (`app/reliability/executor.py`) with bounded retries, exponential backoff, non-retryable error fast-fail, automatic fallback, and per-attempt `AttemptRecord` tracking (`tests/test_reliability.py`).
 
 ---
 
@@ -39,6 +40,5 @@
 
 ## 4. Next Recommended Task
 
-Begin **Phase 4 — Fallback and Reliability**:
-- Implement bounded retries with exponential backoff, circuit breaker state, and automatic fallback across eligible models.
-- Record each provider attempt separately.
+Begin **Phase 5 — Cost and Token Optimization**:
+- Implement decimal-based cost calculation, pricing snapshots, per-request/per-user cost tracking, budget enforcement, and baseline savings comparison.
