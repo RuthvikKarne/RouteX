@@ -6,6 +6,7 @@ from app.evaluation.simulation import (
     build_performance_dataset,
 )
 from app.routing.registry import ModelRegistry
+from scripts.run_performance_benchmark import run
 
 
 @pytest.mark.parametrize("sample_size", [0, 1, 3])
@@ -62,3 +63,19 @@ async def test_simulated_provider_failure_rate_one_always_fails() -> None:
                 ],
             )
         )
+
+
+@pytest.mark.asyncio
+async def test_three_policy_benchmark_smoke_run() -> None:
+    report = await run(samples=8, failure_rate=0.0)
+
+    assert report["configuration"]["samples"] == 8
+    assert set(report["results"]) == {
+        "static_baseline",
+        "deterministic",
+        "adaptive_ucb1",
+    }
+    for summary in report["results"].values():
+        assert summary["sample_size"] == 8
+        assert summary["successful_requests"] == 8
+        assert summary["failures"] == 0
