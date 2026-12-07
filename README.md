@@ -1,8 +1,8 @@
 <div align="center">
 
-# RouteX
-
-**Adaptive LLM Gateway & LLMOps Platform**
+<a href="https://route-x-sand.vercel.app/">
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=28&duration=3000&pause=1000&color=7957FF&center=true&vCenter=true&width=720&lines=RouteX+%E2%80%94+Adaptive+LLM+Gateway;4-Stage+Deterministic+%26+UCB1+Routing;Bounded+Retries+%E2%80%A2+Cost+%26+Latency+Telemetry" alt="RouteX Animated Banner" />
+</a>
 
 [![Live Frontend](https://img.shields.io/badge/Frontend-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://route-x-sand.vercel.app/)
 [![Live Backend](https://img.shields.io/badge/Backend-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://routex-backend-anlr.onrender.com/)
