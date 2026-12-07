@@ -73,6 +73,10 @@ export default function Home() {
   const [benchmark, setBenchmark] = useState<BenchmarkRunResponse | null>(null);
   const [runningBenchmark, setRunningBenchmark] = useState(false);
   const [hoveredModel, setHoveredModel] = useState<string | null>(null);
+  const [overviewProvider, setOverviewProvider] = useState<string>("all");
+  const [modelsProvider, setModelsProvider] = useState<string>("all");
+  const [modelsSearch, setModelsSearch] = useState<string>("");
+  const [benchProvider, setBenchProvider] = useState<string>("nvidia");
 
   const loadDashboard = async () => {
     try {
@@ -102,11 +106,28 @@ export default function Home() {
     void loadDashboard();
   }, []);
 
+  const filteredOverviewModels =
+    overviewProvider === "all"
+      ? models
+      : models.filter((m) => m.provider === overviewProvider);
+
+  const filteredModels = models.filter((m) => {
+    const matchesProv =
+      modelsProvider === "all" || m.provider === modelsProvider;
+    const q = modelsSearch.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      m.display_name.toLowerCase().includes(q) ||
+      m.model_id.toLowerCase().includes(q);
+    return matchesProv && matchesQuery;
+  });
+
   const handleRunBenchmark = async () => {
     setRunningBenchmark(true);
     setBackendError(null);
     try {
-      const res = await api.runBenchmark();
+      const firstModel = models.find((m) => m.provider === benchProvider);
+      const res = await api.runBenchmark(benchProvider, firstModel?.model_id);
       setBenchmark(res);
     } catch (err) {
       setBackendError(
@@ -247,32 +268,41 @@ export default function Home() {
               </div>
 
               <div className="rounded-md border border-zinc-800/80 bg-[#12151B] p-4">
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
                     All Models — Cost &amp; Latency Distribution
                   </h2>
-                  <span className="text-xs text-zinc-500">
-                    {models.length} models
-                  </span>
+                  <select
+                    value={overviewProvider}
+                    onChange={(e) => setOverviewProvider(e.target.value)}
+                    className="rounded border border-zinc-800 bg-[#0B0D10] px-2.5 py-1 text-xs text-zinc-200 focus:border-zinc-600 focus:outline-none"
+                  >
+                    <option value="all">All Providers ({models.length})</option>
+                    {providers.map((p) => (
+                      <option key={p.name} value={p.name}>
+                        {p.name.toUpperCase()} ({p.models_count})
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                {models.length === 0 ? (
+                {filteredOverviewModels.length === 0 ? (
                   <p className="py-4 text-xs text-zinc-500">
-                    No models registered.
+                    No models match this filter.
                   </p>
                 ) : (
                   <div className="flex flex-col items-center gap-6 sm:flex-row">
                     <div className="relative h-44 w-44 shrink-0">
                       <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
                         {(() => {
-                          const total = models.reduce(
+                          const total = filteredOverviewModels.reduce(
                             (acc, m) => acc + m.expected_latency_ms,
                             0
                           );
                           let cumulative = 0;
                           const r = 38;
                           const circ = 2 * Math.PI * r;
-                          return models.map((m, idx) => {
+                          return filteredOverviewModels.map((m, idx) => {
                             const key = `${m.provider}/${m.model_id}`;
                             const frac = m.expected_latency_ms / (total || 1);
                             const dash = frac * circ;
@@ -324,7 +354,7 @@ export default function Home() {
                         ) : (
                           <>
                             <span className="font-mono text-sm font-semibold text-white">
-                              {models.length}
+                              {filteredOverviewModels.length}
                             </span>
                             <span className="text-[10px] text-zinc-500">
                               Models
@@ -335,7 +365,7 @@ export default function Home() {
                     </div>
 
                     <div className="grid flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2">
-                      {models.map((m, idx) => {
+                      {filteredOverviewModels.map((m, idx) => {
                         const key = `${m.provider}/${m.model_id}`;
                         const color = MODEL_COLORS[idx % MODEL_COLORS.length];
                         const isHovered = hoveredModel === key;
@@ -511,20 +541,42 @@ export default function Home() {
           )}
 
           {tab === "models" && (
-            <div className="overflow-x-auto rounded-md border border-zinc-800/80 bg-[#12151B]">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-zinc-800/80 text-zinc-400">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Model</th>
-                    <th className="px-4 py-3 font-medium">Provider</th>
-                    <th className="px-4 py-3 font-medium">Context</th>
-                    <th className="px-4 py-3 font-medium">Input / 1M</th>
-                    <th className="px-4 py-3 font-medium">Output / 1M</th>
-                    <th className="px-4 py-3 font-medium">Latency</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800/60 tabular-nums">
-                  {models.map((m) => (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="text"
+                  value={modelsSearch}
+                  onChange={(e) => setModelsSearch(e.target.value)}
+                  placeholder="Search models..."
+                  className="w-64 rounded border border-zinc-800 bg-[#12151B] px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:border-zinc-600 focus:outline-none"
+                />
+                <select
+                  value={modelsProvider}
+                  onChange={(e) => setModelsProvider(e.target.value)}
+                  className="rounded border border-zinc-800 bg-[#12151B] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-zinc-600 focus:outline-none"
+                >
+                  <option value="all">All Providers</option>
+                  {providers.map((p) => (
+                    <option key={p.name} value={p.name}>
+                      {p.name.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="overflow-x-auto rounded-md border border-zinc-800/80 bg-[#12151B]">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-zinc-800/80 text-zinc-400">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">Model</th>
+                      <th className="px-4 py-3 font-medium">Provider</th>
+                      <th className="px-4 py-3 font-medium">Context</th>
+                      <th className="px-4 py-3 font-medium">Input / 1M</th>
+                      <th className="px-4 py-3 font-medium">Output / 1M</th>
+                      <th className="px-4 py-3 font-medium">Latency</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800/60 tabular-nums">
+                    {filteredModels.map((m) => (
                     <tr key={`${m.provider}:${m.model_id}`}>
                       <td className="px-4 py-3 font-medium text-zinc-200">
                         {m.display_name}
@@ -546,8 +598,9 @@ export default function Home() {
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -606,13 +659,26 @@ export default function Home() {
                       Static baseline vs rule-based routing on routex-core-eval
                     </p>
                   </div>
-                  <button
-                    onClick={handleRunBenchmark}
-                    disabled={runningBenchmark}
-                    className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-50"
-                  >
-                    {runningBenchmark ? "Running..." : "Run Benchmark"}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={benchProvider}
+                      onChange={(e) => setBenchProvider(e.target.value)}
+                      className="rounded border border-zinc-800 bg-[#0B0D10] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-zinc-600 focus:outline-none"
+                    >
+                      {providers.map((p) => (
+                        <option key={p.name} value={p.name}>
+                          Baseline: {p.name.toUpperCase()}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={handleRunBenchmark}
+                      disabled={runningBenchmark}
+                      className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+                    >
+                      {runningBenchmark ? "Running..." : "Run Benchmark"}
+                    </button>
+                  </div>
                 </div>
                 {benchmark && (
                   <table className="mt-4 w-full text-left text-xs">

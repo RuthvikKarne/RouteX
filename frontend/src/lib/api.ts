@@ -141,10 +141,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ item_id, response_content }),
     }),
-  runBenchmark: () =>
+  runBenchmark: (baselineProvider?: string, baselineModel?: string) =>
     fetchJson<BenchmarkRunResponse>("/benchmarks/run", {
       method: "POST",
-      body: JSON.stringify({}),
+      body: JSON.stringify(
+        baselineProvider && baselineModel
+          ? { baseline_provider: baselineProvider, baseline_model: baselineModel }
+          : {}
+      ),
     }),
   previewRoute: (prompt: string, allowedProviders?: string[]) =>
     fetchJson<RoutingDecision>("/route/preview", {
